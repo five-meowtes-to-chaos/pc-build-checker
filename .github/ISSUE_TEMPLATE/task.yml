@@ -1,0 +1,19 @@
+name: 설정 · 기타
+description: 레포 · 빌드 · 배포 설정, 기획에 없는 제안
+title: "[설정] "
+labels: ["chore"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 종류
+      options: ["레포 · 빌드 · 배포 설정", "기획에 없는 제안 (논의 필요)", "문서와 코드가 어긋남"]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇을 왜
+      description: 팀이 정한 값을 바꾸는 내용이면 '논의 필요'로 올리고 팀 결정을 먼저 받는다
+    validations:
+      required: true

@@ -1,0 +1,59 @@
+name: 기능
+description: 기획 문서에 있는 기능 하나를 만든다
+title: "[기능] "
+labels: ["feat"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        기획 문서(pc-build-checker-docs의 01-problem.md)에 있는 기능만 이슈로 만든다. 기획에 없으면 '설정 · 기타' 템플릿으로 `논의 필요` 이슈를 올린다.
+  - type: input
+    id: refs
+    attributes:
+      label: 기획 근거
+      description: 01-problem.md 절 번호나 기능 ID
+      placeholder: "5-1 간섭 규칙, F2 가격 수집"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 영역
+      multiple: true
+      options: ["frontend", "backend", "collector"]
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: 먼저 끝나야 하는 이슈
+      placeholder: "#3, #5 (없으면 비워 둠)"
+  - type: textarea
+    id: scope
+    attributes:
+      label: 만들 범위
+      value: |
+        - 포함:
+        - 제외 (다른 이슈 / 1차 이후):
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 조건
+      description: 기획 문서에서 가져온다. 지어내지 않는다
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: 확인할 것
+      value: |
+        - 정상:
+        - 예외 (빈 입력, 예산 부족, 가격 없음):
+  - type: textarea
+    id: open
+    attributes:
+      label: 남은 질문 [?]

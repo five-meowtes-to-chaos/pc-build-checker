@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 코드 레포 규칙
+    url: https://github.com/five-meowtes-to-chaos/pc-build-checker/blob/main/CONTRIBUTING.md
+    about: 이슈 · 브랜치 · 커밋 · PR 규칙
+  - name: 기획 문서
+    url: https://github.com/five-meowtes-to-chaos/pc-build-checker-docs/blob/main/01-problem.md
+    about: 기능 범위 · 평가 지표 · 열린 질문

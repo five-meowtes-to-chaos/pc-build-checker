@@ -1,0 +1,50 @@
+# CodeRabbit 설정 (다다익선 CRM 저장소 설정을 이 프로젝트에 맞게 옮김, 12/23 이종민)
+# 스키마: https://coderabbit.ai/integrations/schema.v2.json
+# AI 리뷰는 참고용이다. main 보호 규칙의 '승인 1명'은 사람이 한다 (CONTRIBUTING 4절).
+language: "ko-KR"
+tone_instructions: "짧은 한국어 평서문으로 쓴다. 근거가 되는 파일과 줄, 기획 문서(01-problem.md) 절 번호를 함께 적는다."
+early_access: false
+
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+  path_filters:
+    - "!**/package-lock.json"
+    - "!**/*.lock"
+    - "!**/images/**"
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        이 저장소의 규칙은 CLAUDE.md와 CONTRIBUTING.md다. 기획은 pc-build-checker-docs 레포의 01-problem.md다. 다음을 확인한다.
+        - 기획에 없는 기능을 만들지 않았는가.
+        - 부품 목록 · 가격 · 판정 숫자 · 화면 문구를 코드에 지어내지 않았는가. 기획 문서나 데이터에 있는 값을 쓰는가.
+        - 비밀번호, API 키(Gemini, AWS 등), .env, 스크린샷 시험 사진, 이름 · 이메일 같은 개인정보가 없는가. 이 레포는 공개다.
+        - 공용 파일은 추가만 했는가. 바꿨다면 PR에 이유가 있는가.
+    - path: "frontend/**"
+      instructions: |
+        화면과 3D. 언어 · 프레임워크는 아직 정하지 않았다.
+        - 화면 문구와 숫자가 기획 문서와 같은가.
+        - API 키를 브라우저 코드에 넣지 않았는가.
+    - path: "backend/**"
+      instructions: |
+        견적 계산과 데이터 저장. 언어 · 프레임워크는 아직 정하지 않았다.
+        - 호환 · 간섭 판정 규칙이 기획 문서 5-1과 같은가.
+        - 시간은 한국 시간(Asia/Seoul)인가.
+        - DB 변경은 번호를 올린 새 마이그레이션 파일로만 하는가. 이미 합친 마이그레이션 파일을 고치지 않았는가.
+    - path: "collector/**"
+      instructions: |
+        다나와 가격 수집. 가격 수집 방식은 기획 문서 0-1 F2와 같은가(Lambda, 약 100개씩 3번, 새벽 4:00 · 4:30 · 5:00).
+        - 접속 정보 · 키를 코드에 넣지 않았는가.
+        - 요청 간격을 두어 사이트에 부담을 주지 않는가.
+
+chat:
+  auto_reply: true

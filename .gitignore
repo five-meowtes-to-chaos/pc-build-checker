@@ -1,0 +1,34 @@
+# 비밀번호·API 키
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 시험 사진·수집 데이터 (올리지 않음)
+screenshots/
+data/
+
+# Node (frontend)
+node_modules/
+dist/
+build/
+.vite/
+
+# Java (backend)
+target/
+.gradle/
+*.class
+
+# Python (collector)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 편집기·OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

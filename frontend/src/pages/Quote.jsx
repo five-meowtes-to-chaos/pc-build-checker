@@ -47,13 +47,37 @@ function Choices({ legend, name, options, note, onChange }) {
   )
 }
 
+// 석민 DB·API 초안 3-2의 모양. 예산은 원 단위로 보낸다
+function toRequest(form, ownedItems) {
+  const purpose = form.get('purpose')
+  const request = { purpose, budget: form.get('budget') ? Number(form.get('budget')) * 10000 : null, ownedItems }
+  if (purpose === 'GAME') {
+    const gameGroup = form.get('gameGroup')
+    request.game =
+      gameGroup === 'LIGHT'
+        ? { gameGroup }
+        : {
+            gameGroup,
+            resolution: form.get('gameResolution'),
+            targetFps: Number(form.get('targetFps')),
+            rayTracing: form.get('rayTracing') === 'true', // 최신 대작이 아니면 묻지 않아서 false
+          }
+  }
+  if (purpose === 'VIDEO') request.video = { resolution: form.get('videoResolution'), work: form.get('videoWork') }
+  if (purpose === 'LOCAL_AI') request.localAi = { runsLocally: true, task: form.get('aiTask') }
+  return request
+}
+
 export default function Quote() {
   const navigate = useNavigate()
-  const isUpgrade = Boolean(useLocation().state?.ownedItems) // S4가 읽은 부품을 넘겨주면 업그레이드
+  const ownedItems = useLocation().state?.ownedItems // S4가 읽은 부품을 넘겨주면 업그레이드
+  const isUpgrade = Boolean(ownedItems)
   const [purpose, setPurpose] = useState()
   const [gameGroup, setGameGroup] = useState()
   const [runsLocally, setRunsLocally] = useState()
   const [budgetError, setBudgetError] = useState(false)
+  const [isSending, setIsSending] = useState(false)
+  const [failure, setFailure] = useState()
   const budgetRef = useRef(null)
 
   const serviceOnly = purpose === 'LOCAL_AI' && runsLocally === 'false'
@@ -65,22 +89,41 @@ export default function Quote() {
     setRunsLocally(undefined)
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
     if (isBudgetLow()) {
       setBudgetError(true)
       budgetRef.current.focus()
       return
     }
-    // shortcut: 가짜 응답이 오기 전이라 고른 값을 보내지 않고 예시 견적으로 간다. 오면 POST /api/recommendations로 바꾸고 "이 예산으로는 만들 수 없음"(05 P7)도 여기서 보여 준다.
-    navigate('/builds/sample')
+    setIsSending(true)
+    setFailure(undefined)
+    try {
+      const response = await fetch('/api/recommendations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(toRequest(new FormData(event.target), ownedItems ?? [])),
+      })
+      if (!response.ok) throw new Error(`recommendations ${response.status}`)
+      const { result, options, minimumBudget } = await response.json()
+      if (result === 'IMPOSSIBLE') {
+        setFailure(`이 예산으로는 만들 수 없음. ${Math.ceil(minimumBudget / 10000)}만 원부터 만들 수 있어요`)
+      } else {
+        // shortcut: 업그레이드의 NO_CHANGE, NO_PERFORMANCE_DATA는 문구가 없어 아래 실패 안내로 간다. S4를 만들 때 나눈다.
+        navigate(`/builds/${options[0].code}`)
+      }
+    } catch (error) {
+      console.error(error)
+      setFailure('견적을 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요')
+    }
+    setIsSending(false)
   }
 
   return (
     <main>
       <Link to="/">홈으로</Link>
       <h1 className="quote-title">{isUpgrade ? '바꾼 PC로 무엇을 하실 건가요?' : 'PC로 무엇을 하실 건가요?'}</h1>
-      <form className="quote-form" onSubmit={submit}>
+      <form className="quote-form" onSubmit={submit} onChange={() => setFailure(undefined)}>
         <Choices legend="용도" name="purpose" options={PURPOSES} onChange={choosePurpose} />
 
         {purpose === 'GAME' && (
@@ -130,6 +173,7 @@ export default function Quote() {
               <div>
                 <input
                   id="budget"
+                  name="budget"
                   ref={budgetRef}
                   type="number"
                   inputMode="numeric"
@@ -151,7 +195,14 @@ export default function Quote() {
                     : '예: 150만 원이면 150'}
               </p>
             </div>
-            <button type="submit">{isUpgrade ? '바꿀 부품 찾기' : '견적 받기'}</button>
+            <div>
+              <button type="submit" disabled={isSending}>
+                {isUpgrade ? '바꿀 부품 찾기' : '견적 받기'}
+              </button>
+              <p className="quote-error" role="alert">
+                {failure}
+              </p>
+            </div>
           </>
         )}
       </form>

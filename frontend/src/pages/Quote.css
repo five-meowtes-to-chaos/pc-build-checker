@@ -102,6 +102,11 @@
   cursor: pointer;
 }
 
+.quote-form button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .quote-form button:hover {
   background: var(--accent-ink);
 }

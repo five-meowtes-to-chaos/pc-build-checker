@@ -1,0 +1,13 @@
+{
+  "result": "OK",
+  "options": [
+    {
+      "variant": "ENOUGH",
+      "code": "k7Qm2XwP9a",
+      "total": 2803000,
+      "diffFromBudget": -197000,
+      "upgrade": null
+    }
+  ],
+  "minimumBudget": null
+}

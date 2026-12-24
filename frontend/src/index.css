@@ -1,0 +1,47 @@
+/* 색과 글꼴은 design-draft/style.css에서 가져옴 */
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --line: rgba(22, 26, 34, 0.18);
+  --text: #161a22;
+  --text-2: #4a5160;
+  --accent: #2451d6;
+  --accent-ink: #1c40ad;
+
+  color: var(--text);
+  background: var(--bg);
+  font-family: 'IBM Plex Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(40px, 10vh, 104px) 24px 48px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.875rem, 4.5vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--accent-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

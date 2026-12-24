@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import './index.css'
 import Accuracy from './pages/Accuracy.jsx'
 import Build from './pages/Build.jsx'
 import Check from './pages/Check.jsx'

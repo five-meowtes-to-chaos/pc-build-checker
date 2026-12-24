@@ -8,11 +8,24 @@ const mockApi = {
   name: 'mock-api',
   apply: 'serve',
   configureServer(server) {
-    server.middlewares.use('/api/recommendations', async (req, res) => {
-      const { budget } = await json(req)
-      const file = budget !== null && budget < 1100000 ? 'recommendation-impossible' : 'recommendation-ok'
+    server.middlewares.use('/api', async (req, res) => {
+      const mock = (name) => readFileSync(new URL(`./mocks/${name}.json`, import.meta.url))
+      const [resource, code, action] = req.url.slice(1).split('/')
+      const route = `${req.method} ${[resource, code && ':code', action].filter(Boolean).join('/')}`
+
+      let body
+      if (route === 'POST recommendations') {
+        const { budget } = await json(req)
+        body = mock(budget !== null && budget < 1100000 ? 'recommendation-impossible' : 'recommendation-ok')
+      } else if (route === 'GET builds/:code' && code !== 'none') body = mock('build-basic')
+      else if (route === 'POST builds/:code/explanation') body = mock('explanation')
+      else if (route === 'POST builds/:code/share') body = '{ "code": "s3Rk8TnV5b" }'
+      else {
+        res.statusCode = 404
+        body = '{ "error": "NOT_FOUND" }'
+      }
       res.setHeader('Content-Type', 'application/json')
-      res.end(readFileSync(new URL(`./mocks/${file}.json`, import.meta.url)))
+      res.end(body)
     })
   },
 }

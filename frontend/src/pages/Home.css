@@ -1,0 +1,64 @@
+.home-lead {
+  margin: 16px 0 0;
+  color: var(--text-2);
+  font-size: 1.0625rem;
+}
+
+.home-starts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 48px 0 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.home-starts a {
+  display: block;
+  height: 100%;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.home-starts a:hover {
+  border-color: var(--accent);
+}
+
+.home-starts strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* 부품을 잘 모르는 사람이 먼저 누를 곳 */
+.home-starts li:first-child a {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.home-starts li:first-child a:hover {
+  background: var(--accent-ink);
+}
+
+.home-starts li:first-child strong {
+  color: inherit;
+}
+
+.home-accuracy {
+  display: inline-block;
+  padding: 8px 0;
+}
+
+@media (max-width: 720px) {
+  .home-starts {
+    grid-template-columns: 1fr;
+    margin-top: 32px;
+  }
+}

@@ -7,6 +7,7 @@
   --text-2: #4a5160;
   --accent: #2451d6;
   --accent-ink: #1c40ad;
+  --fail: #be3a30;
 
   color: var(--text);
   background: var(--bg);

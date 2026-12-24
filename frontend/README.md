@@ -21,5 +21,6 @@ npm run build   # 배포할 파일이 dist/에 생김
 | S8 공유 링크 보기 | `/share/:code` | `Share.jsx` |
 | S9 AI 정확도 | `/accuracy` | `Accuracy.jsx` |
 
+- `npm run dev`에서는 `/api/recommendations`가 `mocks/`의 가짜 응답으로 답합니다 (예산이 110만 원보다 적으면 "만들 수 없음").
 - 화면을 만들 때는 자기 파일의 `BlankPage`를 지우고 내용을 넣습니다.
 - 배포할 때는 없는 파일 주소를 모두 `index.html`로 보내야 `/share/...` 같은 주소를 바로 열 수 있습니다.

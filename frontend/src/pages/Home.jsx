@@ -11,7 +11,7 @@ export default function Home() {
   return (
     <main>
       <h1>
-        고른 부품이 케이스에 들어가는지
+        고른 부품이 <span className="home-nowrap">케이스에 들어가는지</span>
         <br />
         사기 전에 보여 드려요
       </h1>

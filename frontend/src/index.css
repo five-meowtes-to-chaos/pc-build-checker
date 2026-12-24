@@ -2,7 +2,7 @@
 :root {
   --bg: #f4f5f7;
   --surface: #ffffff;
-  --line: rgba(22, 26, 34, 0.18);
+  --line-strong: rgba(22, 26, 34, 0.18);
   --text: #161a22;
   --text-2: #4a5160;
   --accent: #2451d6;

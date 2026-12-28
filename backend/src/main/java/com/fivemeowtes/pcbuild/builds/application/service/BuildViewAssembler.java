@@ -36,15 +36,14 @@ class BuildViewAssembler {
 
 	BuildView toView(Build build) {
 		List<BuildItem> items = build.getItems();
-		Map<Long, ListedPart> found = parts
-			.findParts(items.stream().map(BuildItem::partId).filter(Objects::nonNull).distinct().toList());
+		Map<Long, ListedPart> found = parts.findParts(build.partIds());
 		int total = items.stream().map(item -> item.priceFrom(found.get(item.partId()))).filter(Objects::nonNull).mapToInt(ItemPrice::amount).sum();
 		String siblingCode = build.getSiblingBuildId() == null ? null
 				: builds.findById(build.getSiblingBuildId()).map(Build::getCode).orElse(null);
-		// 판정 규칙(#30, #31)은 간섭 확인 API(#42)에서 합쳐 여기에 잇는다. 그 전에 PASS로 답하면 확인한 것처럼 보여서 null로 둔다
+		CheckPort.Judged judged = checks.judge(build, found);
 		return new BuildView(build.getCode(), build.getName(), build.getRevision(), build.isReadOnly(),
 				build.getVariant(), siblingCode, null, build.getConditions(), build.getBudget(), total,
-				items.stream().map(item -> toItem(item, found)).toList(), null, List.of(), null, null, null,
+				items.stream().map(item -> toItem(item, found)).toList(), judged.verdict(), judged.issues(), null, null, null,
 				purchaseOf(build), null);
 	}
 
@@ -74,7 +73,7 @@ class BuildViewAssembler {
 
 	private Purchase purchaseOf(Build build) {
 		String reason = build.purchaseClosedReason(checks.findLast(build.getId()));
-		// unchecked(몰라서 확인하지 못한 항목)는 판정 규칙을 이은 뒤 채운다 (#43)
+		// unchecked(몰라서 확인하지 못한 항목)는 구매 API에서 채운다 (#43)
 		return new Purchase(reason == null, reason, build.missingKinds(), List.of());
 	}
 

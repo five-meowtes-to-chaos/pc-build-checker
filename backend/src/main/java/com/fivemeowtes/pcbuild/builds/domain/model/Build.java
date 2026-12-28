@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.fivemeowtes.pcbuild.common.domain.DomainException;
@@ -112,6 +113,11 @@ public class Build {
 			return "CHANGED";
 		}
 		return lastCheck.get().failed() ? "FAIL" : null;
+	}
+
+	/** 목록에서 고른 부품의 번호 */
+	public List<Long> partIds() {
+		return items.stream().map(BuildItem::partId).filter(Objects::nonNull).distinct().toList();
 	}
 
 	/** 정해진 종류 순서로, 같은 종류 안에서는 넣은 순서로 */

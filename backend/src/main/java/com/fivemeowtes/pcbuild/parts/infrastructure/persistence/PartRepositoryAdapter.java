@@ -123,6 +123,9 @@ class PartRepositoryAdapter implements PartRepository {
 					FROM gpu_spec s JOIN gpu_chipset c ON c.id = s.chipset_id WHERE s.part_id IN (:ids)
 					""";
 		}
+		if (kind == Kind.CPU) {
+			return "SELECT s.*, p.tier FROM cpu_spec s JOIN part p ON p.id = s.part_id WHERE s.part_id IN (:ids)";
+		}
 		return "SELECT * FROM " + kind.name().toLowerCase() + "_spec" + " WHERE part_id IN (:ids)";
 	}
 

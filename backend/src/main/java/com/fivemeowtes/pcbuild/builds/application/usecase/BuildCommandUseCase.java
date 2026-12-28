@@ -10,4 +10,7 @@ public interface BuildCommandUseCase {
 	/** 부품 바꾸기 */
 	BuildView replaceItems(ReplaceItemsCommand command);
 
+	/** 간섭을 확인하고 기록을 남긴다 */
+	CheckView check(String code);
+
 }

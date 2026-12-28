@@ -1,0 +1,223 @@
+package com.fivemeowtes.pcbuild;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.jayway.jsonpath.JsonPath;
+
+/** 간섭 확인 (#42). 부품과 가격은 시험용으로 지어낸 값이다. */
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class CheckApiTests {
+
+	static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Seoul"));
+
+	@Autowired
+	MockMvcTester mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
+
+	/** 모두 통과하는 견적 하나와, 그래픽카드와 케이스를 바꿔 볼 후보 */
+	@BeforeEach
+	void 부품을_넣는다() {
+		part(1, "CPU", 200_000);
+		jdbc.update("UPDATE part SET tier = '보급' WHERE id = 1");
+		jdbc.update("INSERT INTO cpu_spec (part_id, socket, ram_types, max_power_w) VALUES (1, 'AM5', 'DDR5', 88)");
+		part(2, "BOARD", 100_000);
+		jdbc.update("INSERT INTO board_spec (part_id, socket, chipset, form_factor, ram_type, ram_slots, x16_slot_pos, cpu_to_x16_mm) VALUES (2, 'AM5', 'B650', 'M-ATX', 'DDR5', 2, 2, 90)");
+		part(3, "RAM", 100_000);
+		jdbc.update("INSERT INTO ram_spec (part_id, ram_type, total_gb, sticks, speed_mhz, height_mm) VALUES (3, 'DDR5', 16, 2, 5600, 32)");
+		part(4, "STORAGE", 90_000);
+		jdbc.update("INSERT INTO storage_spec (part_id, capacity_gb) VALUES (4, 1000)");
+		part(5, "PSU", 80_000);
+		jdbc.update("INSERT INTO psu_spec (part_id, watt, efficiency, length_mm, has_16pin) VALUES (5, 750, 'GOLD', 150, TRUE)");
+		part(6, "COOLER", 20_000);
+		jdbc.update("INSERT INTO cooler_spec (part_id, cooler_type, tdp_w, width_mm, depth_mm, height_mm) VALUES (6, 'AIR', 200, 120, 92, 154.5)");
+		part(7, "CASE", 40_000);
+		part(8, "CASE", 70_000);
+		jdbc.update("""
+				INSERT INTO case_spec (part_id, max_board, gpu_max_mm, cooler_max_mm, psu_max_mm, slot_count, front_type, has_intake_fan, width_mm)
+				VALUES (7, 'ATX', 300, 170, 180, 7, 'MESH', TRUE, 195), (8, 'ATX', 400, 170, 180, 7, 'MESH', TRUE, 220)
+				""");
+		jdbc.update("INSERT INTO gpu_chipset (id, name, brand, tier, vram_gb, power_w) VALUES (1, 'RTX 5070', 'NVIDIA', '중급', 12, 250), (2, 'GTX 1080', 'NVIDIA', NULL, 8, 180)");
+		part(9, "GPU", 900_000);
+		part(10, "GPU", 950_000);
+		part(11, "GPU", 800_000);
+		jdbc.update("UPDATE part_price SET unit_price = NULL, sold_out = TRUE WHERE part_id = 11");
+		part(12, "GPU", 0);
+		jdbc.update("UPDATE part SET for_sale = FALSE WHERE id = 12");
+		jdbc.update("DELETE FROM part_price WHERE part_id = 12");
+		jdbc.update("""
+				INSERT INTO gpu_spec (part_id, chipset_id, model_name, length_mm, thick_mm, height_mm, recommended_psu_w)
+				VALUES (9, 1, 'a', 250, 40, 120, 650), (10, 1, 'b', 338, 50, 130, 650), (11, 1, 'c', 240, 40, 120, 650), (12, 2, 'd', 320, 40, 120, 500)
+				""");
+		part(13, "COOLER", 90_000);
+		jdbc.update("INSERT INTO cooler_spec (part_id, cooler_type, tdp_w, rad_fans) VALUES (13, 'LIQUID', 250, 2)");
+	}
+
+	@Test
+	void 불가가_없으면_멈추지_않고_모두_맞으면_구매가_열린다() {
+		String code = buildWith(9);
+		MvcTestResult result = check(code);
+		assertThat(result).hasStatusOk();
+		assertThat(readMap(result, "$").keySet()).containsExactlyInAnyOrder("code", "revision", "verdict", "stopAt", "issues", "dimensions");
+		assertThat(readMap(result, "$")).containsEntry("verdict", "WARN").containsEntry("stopAt", null);
+		// 중급 그래픽카드에는 램 32GB를 권한다
+		assertThat(read(result, "$.issues[*].check")).isEqualTo(List.of("BALANCE_RAM"));
+		put(code, "RAM", "{\"partId\": 3, \"quantity\": 2}");
+		assertThat(readMap(check(code), "$")).containsEntry("verdict", "PASS").containsEntry("issues", List.of());
+		assertThat(read(get("/api/builds/" + code), "$.purchase.open")).isEqualTo(true);
+	}
+
+	@Test
+	void 안_들어가면_멈출_곳과_mm와_고칠_부품을_준다() {
+		String code = buildWith(10);
+		MvcTestResult result = check(code);
+		assertThat(readMap(result, "$")).containsEntry("verdict", "FAIL").containsEntry("stopAt", "GPU");
+		Map<String, Object> issue = readMap(result, "$.issues[0]");
+		assertThat(issue).containsEntry("check", "GPU_LENGTH").containsEntry("step", "GPU").containsEntry("over", 38.0)
+			.containsEntry("unit", "mm").containsEntry("message", "그래픽카드가 케이스보다 38mm 길어요");
+		// 품절인 11번은 권하지 않는다
+		assertThat(read(result, "$.issues[0].fixes[*].partId")).isEqualTo(List.of(9, 8));
+		assertThat(read(result, "$.issues[0].fixes[*].priceDiff")).isEqualTo(List.of(-50_000, 30_000));
+		assertThat(read(result, "$.dimensions.GPU")).isEqualTo(Map.of("lengthMm", 338.0, "thickMm", 50.0, "heightMm", 130.0));
+		assertThat(readMap(result, "$.dimensions.COOLER")).containsEntry("type", "AIR").containsEntry("heightMm", 154.5);
+		assertThat(read(result, "$.dimensions.RAM.sticks")).isEqualTo(2);
+
+		assertThat(read(get("/api/builds/" + code), "$.issues")).isEqualTo(read(result, "$.issues"));
+		assertThat(read(get("/api/builds/" + code), "$.purchase.reason")).isEqualTo("FAIL");
+	}
+
+	@Test
+	void 확인한_기록을_남긴다() {
+		String code = buildWith(10);
+		int revision = (int) read(check(code), "$.revision");
+		Map<String, Object> run = jdbc.queryForMap("SELECT revision, verdict, JSON_EXTRACT(issues, '$[0].check') AS first_check FROM check_run");
+		assertThat(run).containsEntry("revision", revision).containsEntry("verdict", "FAIL").containsEntry("first_check", "\"GPU_LENGTH\"");
+	}
+
+	@Test
+	void 덜_골랐으면_INCOMPLETE이고_기록하지_않는다() {
+		String code = buildWith(9);
+		put(code, "CASE", "");
+		MvcTestResult result = check(code);
+		assertThat(result).hasStatus(409);
+		assertThat(read(result, "$.error")).isEqualTo("INCOMPLETE");
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM check_run", Integer.class)).isZero();
+		assertThat(check("nothing123")).hasStatus(404);
+	}
+
+	@Test
+	void 모르는_부품은_통과가_아니라_주의다() {
+		String code = buildWith(9);
+		put(code, "PSU", "{\"unknown\": true, \"owned\": true}");
+		MvcTestResult result = check(code);
+		assertThat(read(result, "$.verdict")).isEqualTo("WARN");
+		assertThat((List<String>) read(result, "$.issues[*].message")).contains("파워 용량을 몰라 확인하지 못했어요",
+				"파워 치수를 몰라 파워 길이를 확인하지 못했어요");
+	}
+
+	@Test
+	void 케이스를_모르면_수랭_쿨러도_불가가_아니라_주의다() {
+		String code = buildWith(9);
+		put(code, "CASE", "{\"unknown\": true, \"owned\": true}");
+		put(code, "COOLER", "{\"partId\": 13}");
+		assertThat(readMap(check(code), "$")).containsEntry("verdict", "WARN").containsEntry("stopAt", null);
+		put(code, "CASE", "{\"partId\": 7}");
+		assertThat(readMap(check(code), "$")).containsEntry("verdict", "FAIL").containsEntry("stopAt", "RADIATOR");
+	}
+
+	@Test
+	void 구형_그래픽카드는_가장_긴_제품이_안_들어가도_불가가_아니라_주의다() {
+		String code = buildWith(9);
+		put(code, "GPU", "{\"partId\": 12, \"owned\": true}");
+		MvcTestResult result = check(code);
+		assertThat(read(result, "$.stopAt")).isNull();
+		assertThat((List<String>) read(result, "$.issues[*].check")).contains("GPU_ASSUMED").doesNotContain("GPU_LENGTH");
+	}
+
+	@Test
+	void 직접_넣은_케이스와_쓰던_부품도_판정한다() {
+		String code = buildWith(10);
+		put(code, "CASE", "{\"customName\": \"내 케이스\", \"owned\": true, \"customSpec\": {\"maxBoard\": \"ATX\", \"gpuMaxMm\": 330, \"coolerMaxMm\": 170, \"psuMaxMm\": 180}}");
+		assertThat(read(check(code), "$.issues[0].over")).isEqualTo(8.0);
+		assertThat(read(check(code), "$.dimensions.CASE.gpuMaxMm")).isEqualTo(330);
+
+		for (int id = 1; id <= 6; id++) {
+			put(code, List.of("CPU", "BOARD", "RAM", "STORAGE", "PSU", "COOLER").get(id - 1), "{\"partId\": %d, \"owned\": true}".formatted(id));
+		}
+		put(code, "GPU", "{\"partId\": 10, \"owned\": true}");
+		assertThat(read(check(code), "$.verdict")).isEqualTo("PASS");
+	}
+
+	@Test
+	void 부품_목록은_견적에_넣었을_때의_판정을_준다() {
+		String code = buildWith(9);
+		put(code, "RAM", "{\"partId\": 3, \"quantity\": 2}");
+		assertThat(read(get("/api/parts?kind=GPU&build=" + code), "$.parts[*].verdictInBuild")).isEqualTo(List.of("PASS", "FAIL"));
+		assertThat(read(get("/api/parts?kind=GPU"), "$.parts[0].verdictInBuild")).isNull();
+		assertThat(get("/api/parts?kind=GPU&build=nothing123")).hasStatus(404);
+	}
+
+	// ---------- 도우미 ----------
+
+	void part(long id, String kind, int price) {
+		jdbc.update("INSERT INTO part (id, kind, name, for_sale) VALUES (?, ?, ?, TRUE)", id, kind, "시험 " + id);
+		jdbc.update("INSERT INTO part_price (part_id, price_date, unit_price, sold_out, collected_at) VALUES (?, ?, ?, FALSE, NOW())", id, TODAY, price);
+	}
+
+	String buildWith(long gpuId) {
+		String code = (String) read(mvc.post().uri("/api/builds").exchange(), "$.code");
+		List<String> kinds = List.of("CPU", "BOARD", "RAM", "STORAGE", "PSU", "COOLER", "CASE");
+		for (int i = 0; i < kinds.size(); i++) {
+			put(code, kinds.get(i), "{\"partId\": %d}".formatted(i + 1));
+		}
+		put(code, "GPU", "{\"partId\": %d}".formatted(gpuId));
+		return code;
+	}
+
+	MvcTestResult check(String code) {
+		return mvc.post().uri("/api/builds/{code}/check", code).exchange();
+	}
+
+	MvcTestResult get(String uri) {
+		return mvc.get().uri(uri).exchange();
+	}
+
+	void put(String code, String kind, String items) {
+		assertThat(mvc.put().uri("/api/builds/{code}/items/{kind}", code, kind)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"items\": [" + items + "]}")
+			.exchange()).hasStatusOk();
+	}
+
+	static Object read(MvcTestResult result, String path) {
+		return JsonPath.read(new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8), path);
+	}
+
+	@SuppressWarnings("unchecked")
+	static Map<String, Object> readMap(MvcTestResult result, String path) {
+		return (Map<String, Object>) read(result, path);
+	}
+
+}

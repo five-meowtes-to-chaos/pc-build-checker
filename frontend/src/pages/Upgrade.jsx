@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { PartPicker, SpecForm } from '../ownedParts.jsx'
 import { KINDS } from '../parts.jsx'
 import { request } from '../request.js'
 import './Build.css'
@@ -19,21 +20,6 @@ const SHOTS = [
   },
 ]
 const READ_KINDS = ['CPU', 'BOARD', 'RAM', 'GPU'] // 스크린샷에 나오는 네 가지
-const SOCKET = { name: 'socket', label: '소켓', options: ['AM4', 'AM5', 'LGA1151', 'LGA1151v2', 'LGA1200', 'LGA1700', 'LGA1851'] }
-// 이름은 DB 칸 이름의 영어 낙타 표기 (석민 DB·API 초안 3-4)
-const SPECS = {
-  CPU: [SOCKET],
-  BOARD: [SOCKET],
-  RAM: [
-    { name: 'totalGb', label: '총 용량 (GB)', required: true },
-    { name: 'ramType', label: '램 종류', options: ['DDR4', 'DDR5'] },
-  ],
-  GPU: [
-    { name: 'lengthMm', label: '길이 (mm)' },
-    { name: 'heightMm', label: '높이 (mm)' },
-    { name: 'thickMm', label: '두께 (mm)' },
-  ],
-}
 
 function Upload() {
   const navigate = useNavigate()
@@ -121,95 +107,6 @@ function Stopped({ message, next }) {
   )
 }
 
-function PartSearch({ kind, onFix }) {
-  const [parts, setParts] = useState()
-  const [isFailed, setIsFailed] = useState(false)
-  const [search, setSearch] = useState('')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    request(`/parts?${new URLSearchParams({ kind, sort: 'price', owned: true })}`, { signal: controller.signal })
-      .then((body) => setParts(body.parts))
-      .catch((error) => {
-        if (controller.signal.aborted) return
-        console.error(error)
-        setIsFailed(true)
-      })
-    return () => controller.abort()
-  }, [kind])
-
-  if (isFailed) return <p className="pick-error">부품을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요</p>
-  if (!parts) return <p role="status">부품을 불러오는 중이에요</p>
-
-  const words = search.toLowerCase().split(/\s+/)
-  const shown = parts.filter(({ name }) => words.every((word) => name.toLowerCase().includes(word)))
-  return (
-    <>
-      <input
-        type="search"
-        aria-label={`${KINDS[kind]} 이름으로 찾기`}
-        placeholder="이름으로 찾기"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-      {shown.length === 0 && <p>찾는 부품이 없어요</p>}
-      <ul className="build-items upgrade-list">
-        {shown.map(({ partId, name }) => (
-          <li key={partId} className="pick-part">
-            <span>{name}</span>
-            <button type="button" className="button" aria-label={`${name} 고르기`} onClick={() => onFix({ partId, name })}>
-              고르기
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
-  )
-}
-
-function SpecForm({ kind, name, spec, onFix }) {
-  function submit(event) {
-    event.preventDefault()
-    const form = new FormData(event.target)
-    const customSpec = {}
-    for (const { name: key, options } of SPECS[kind]) {
-      const value = form.get(key) || null
-      customSpec[key] = options ? value : value && Number(value)
-    }
-    const customName = kind === 'RAM' ? `${customSpec.totalGb}GB` : form.get('customName').trim() || `내 ${KINDS[kind]}`
-    onFix({ customName, customSpec })
-  }
-
-  return (
-    <form className="upgrade-spec" onSubmit={submit}>
-      {kind !== 'RAM' && (
-        <label>
-          제품 이름
-          <input name="customName" defaultValue={name ?? ''} />
-        </label>
-      )}
-      {SPECS[kind].map(({ name: key, label, options, required }) => (
-        <label key={key}>
-          {label}
-          {options ? (
-            <select name={key} defaultValue={spec?.[key] ?? ''}>
-              <option value="">모름</option>
-              {options.map((option) => (
-                <option key={option}>{option}</option>
-              ))}
-            </select>
-          ) : (
-            <input name={key} type="number" inputMode="decimal" step="any" min="1" required={required} defaultValue={spec?.[key] ?? ''} />
-          )}
-        </label>
-      ))}
-      <button type="submit" className="button">
-        이대로 넣기
-      </button>
-    </form>
-  )
-}
-
 function PartRow({ kind, item, notice, onFix }) {
   const [isOpen, setIsOpen] = useState(false)
   const toggle = useRef(null)
@@ -221,7 +118,6 @@ function PartRow({ kind, item, notice, onFix }) {
     toggle.current.focus()
   }
 
-  const specForm = <SpecForm kind={kind} name={item.customName} spec={item.customSpec} onFix={fix} />
   return (
     <li>
       <div className="upgrade-part">
@@ -246,15 +142,9 @@ function PartRow({ kind, item, notice, onFix }) {
       {isOpen && (
         <div className="pick-panel">
           {isListed ? (
-            <>
-              <PartSearch kind={kind} onFix={fix} />
-              <details className="pick-custom" open={notice?.next === 'ENTER_SPEC'}>
-                <summary>목록에 없어요. 아는 규격만 넣을게요</summary>
-                {specForm}
-              </details>
-            </>
+            <PartPicker kind={kind} item={item} isSpecOpen={notice?.next === 'ENTER_SPEC'} onPick={fix} />
           ) : (
-            specForm
+            <SpecForm kind={kind} item={item} onPick={fix} />
           )}
         </div>
       )}
@@ -299,7 +189,9 @@ function Confirm({ result, fixes }) {
   function next() {
     // 내장 그래픽만 있으면 그래픽카드를 보내지 않는다 (석민 초안 3-9)
     const ownedItems = items.filter(({ integrated }) => !integrated).map(({ name, ...item }) => item)
-    navigate('/quote', { state: { ownedItems } })
+    // 제품을 나중에 물을 때 고를 목록 (P10)
+    const gpu = fixes.GPU ? undefined : result.parts.find(({ match }) => match === 'PICK_PRODUCT')
+    navigate('/quote', { state: { ownedItems, candidates: gpu?.candidates } })
   }
 
   return (

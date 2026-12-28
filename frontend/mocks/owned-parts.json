@@ -1,0 +1,10 @@
+{
+  "device": "DESKTOP",
+  "parts": [
+    { "kind": "CPU", "readText": "AMD Ryzen 5 5600 6-Core Processor", "match": "FOUND", "candidates": [{ "partId": 279, "name": "AMD 라이젠5 5600" }] },
+    { "kind": "BOARD", "readText": "B550M PRO-VDH WIFI", "match": "SPEC_FOUND", "candidates": [], "spec": { "socket": "AM4", "ramType": "DDR4", "formFactor": null } },
+    { "kind": "RAM", "readText": "16.0GB", "match": "SPEC_FOUND", "candidates": [], "spec": { "ramType": "DDR4", "totalGb": 16 } },
+    { "kind": "GPU", "readText": "NVIDIA GeForce RTX 5060", "match": "PICK_PRODUCT", "candidates": [{ "partId": 95, "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현" }] }
+  ],
+  "notices": []
+}

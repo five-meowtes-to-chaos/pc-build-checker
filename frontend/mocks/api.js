@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { json } from 'node:stream/consumers'
+import { json, text } from 'node:stream/consumers'
+import { setTimeout as wait } from 'node:timers/promises'
 
 // shortcut: 백엔드가 생길 때까지 npm run dev에서만 가짜로 답한다. 생기면 mocks/를 지우고 vite.config.js에 server.proxy를 넣는다.
 const read = (name) => JSON.parse(readFileSync(new URL(`./${name}.json`, import.meta.url)))
@@ -110,6 +111,37 @@ function copy(code, extra) {
   return build
 }
 
+// 그림을 읽지 않는다. 올린 파일 이름으로 어떤 경우를 볼지 고른다
+function readScreenshots(form) {
+  const stop = (code, next, message, device = 'DESKTOP') => ({ device, parts: [], notices: [{ code, kind: null, message, next }] })
+  const found = read('owned-parts')
+  const replace = (...changed) => found.parts.map((part) => changed.find(({ kind }) => kind === part.kind) ?? part)
+  switch (form.match(/filename="(laptop|blurry|limit|partial|integrated)/)?.[1]) {
+    case 'laptop':
+      return stop('LAPTOP', 'STOP', '노트북은 부품을 바꾸기 어려워 판정 대상이 아니에요', 'LAPTOP')
+    case 'blurry':
+      return stop('UNREADABLE', 'RETAKE', '스크린샷을 읽지 못했어요')
+    case 'limit':
+      return stop('AI_LIMIT', 'PICK_PART', '스크린샷을 읽지 못했어요')
+    case 'partial':
+      return {
+        ...found,
+        parts: replace(
+          { kind: 'BOARD', readText: 'DM500T7A', match: 'NOT_IN_LIST', candidates: [] },
+          { kind: 'GPU', readText: null, match: 'UNREADABLE', candidates: [] },
+        ),
+        notices: [
+          { code: 'NOT_IN_LIST', kind: 'BOARD', message: '이 부품은 아직 판정할 수 없어요', next: 'ENTER_SPEC' },
+          { code: 'UNREADABLE', kind: 'GPU', message: '스크린샷을 읽지 못했어요', next: 'RETAKE' },
+        ],
+      }
+    case 'integrated':
+      return { ...found, parts: replace({ kind: 'GPU', readText: 'AMD Radeon(TM) Graphics', match: 'INTEGRATED', candidates: [] }) }
+    default:
+      return found
+  }
+}
+
 async function answer(method, url, req) {
   const [resource, code, action, kind] = url.pathname.slice(1).split('/')
   const route = `${method} ${[resource, code && ':code', action].filter(Boolean).join('/')}`
@@ -142,6 +174,11 @@ async function answer(method, url, req) {
     }
     case 'POST builds/:code/purchases':
       return purchase(getBuild(code), (await json(req)).route)
+    case 'POST owned-parts/:code': {
+      const form = await text(req)
+      await wait(1000)
+      return readScreenshots(form)
+    }
     case 'GET parts': {
       const wanted = url.searchParams.get('kind')
       const others = url.searchParams.has('build')

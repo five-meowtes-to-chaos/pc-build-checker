@@ -33,5 +33,7 @@ npm run build   # 배포할 파일이 dist/에 생김
 | 가벼운 게임 / 영상 편집 | `/builds/c8Rj4DyS6n` / `/builds/t5Lk9QxB4m` |
 | 공유용 (3만 원 오름) / 없는 링크 | `/share/p2Gs6NhW8v` / `/share/none` |
 | 구매가 열림 / 없는 견적 | `/builds/checked` / `/builds/none` |
+
+- S4(`/upgrade`)에는 아무 그림이나 2장 올리면 읽은 부품이 나옵니다. 그림을 진짜로 읽지는 않습니다. 첫 번째 그림의 파일 이름을 바꾸면 다른 경우를 볼 수 있습니다: `laptop`(노트북), `blurry`(못 읽음), `limit`(AI 한도), `partial`(일부만 읽음), `integrated`(내장 그래픽).
 - 화면을 만들 때는 자기 파일의 `BlankPage`를 지우고 내용을 넣습니다.
 - 배포할 때는 없는 파일 주소를 모두 `index.html`로 보내야 `/share/...` 같은 주소를 바로 열 수 있습니다.

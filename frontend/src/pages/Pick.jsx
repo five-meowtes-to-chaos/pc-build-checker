@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Issues, KINDS, MissingParts, Pill, PriceNotes, won } from '../parts.jsx'
+import { request } from '../request.js'
 import './Build.css'
 import './Pick.css'
 
@@ -11,12 +12,6 @@ const CASE_SIZES = [
   ['coolerMaxMm', '쿨러 최대 높이', 30, 300],
   ['psuMaxMm', '파워 최대 길이', 100, 400],
 ]
-
-async function request(path, options) {
-  const response = await fetch(`/api${path}`, options)
-  if (!response.ok) throw new Error(`${path} ${response.status}`)
-  return response.json()
-}
 
 function CustomCase({ hasLiquidCooler, disabled, onPick }) {
   const [errors, setErrors] = useState({})

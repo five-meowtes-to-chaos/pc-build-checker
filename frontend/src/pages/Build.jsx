@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { describe, difference, Issues, Item, MissingParts, Pill, PURCHASE_CLOSED, won } from '../parts.jsx'
+import { describe, difference, Issues, Item, KINDS, MissingParts, Pill, PURCHASE_CLOSED, won } from '../parts.jsx'
 import PriceHistory from '../PriceHistory.jsx'
 import { request } from '../request.js'
 import './Build.css'
@@ -77,12 +77,42 @@ function Variants({ build }) {
           <strong>{VARIANTS[variant]}</strong>
           <span>{won(total)}</span>
           <small>
-            {budget != null && total !== budget && `예산보다 ${difference(total - budget, '많아요', '적어요')}`}
+            {build.upgrade && variant === 'IN_BUDGET'
+              ? '목표에는 모자라요'
+              : budget != null &&
+                total !== budget &&
+                `예산보다 ${difference(total - budget, build.upgrade ? '더 필요해요' : '많아요', '적어요')}`}
             {performance?.level && ` · ${LEVELS[performance.level]}`}
           </small>
         </Link>
       ))}
     </nav>
+  )
+}
+
+// 업그레이드에서 이 부품을 왜 바꾸는지 (04 F7)
+function Reason({ ownedName, message, alternatives }) {
+  return (
+    <div className="build-reason">
+      <p>
+        {ownedName && `지금 ${ownedName}: `}
+        {message}
+      </p>
+      {alternatives.length > 0 && (
+        <>
+          <p>다른 선택</p>
+          <ul className="build-issues">
+            {alternatives.map((part) => (
+              <li key={part.partId}>
+                {part.name} {won(part.amount)} ({difference(part.priceDiff, '더 들어요', '덜 들어요')})
+                <br />
+                <Pill verdict={part.verdictAfter} /> {part.message}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -170,7 +200,10 @@ function BuildView({ code }) {
   // 공유용 견적은 고칠 수 없어서 (05 P5) 보기 화면으로 보낸다
   if (build.readOnly) return <Navigate to={`/share/${code}`} replace />
 
-  const { conditions, budget, total, issues, otherBrand, performance, purchase } = build
+  const { conditions, budget, total, issues, otherBrand, performance, purchase, upgrade } = build
+  // 업그레이드면 새로 사는 부품만 보여 준다 (07 S5)
+  const items = upgrade ? build.items.filter(({ owned }) => !owned) : build.items
+  const kept = build.items.filter((item) => !items.includes(item))
   const pickUrl = `/pick?build=${code}`
   const isIncomplete = purchase.reason === 'INCOMPLETE'
   // 서버는 확인 전에도 판정을 주지만, 화면은 간섭 확인을 누르기 전이면 "확인 전"으로 둔다 (05 3-1, P2)
@@ -197,16 +230,17 @@ function BuildView({ code }) {
 
       <div className="build-columns">
         <section>
-          <h2>부품</h2>
+          <h2>{upgrade ? '바꿀 부품' : '부품'}</h2>
           <ul className="build-items">
-            {build.items.map((item, index) => (
+            {items.map((item, index) => (
               <Item key={`${item.kind}-${index}`} item={item} pickUrl={pickUrl}>
                 {item.price && <PriceHistory name={item.name} partId={item.partId} />}
+                {upgrade?.replace.filter(({ kind }) => kind === item.kind).map((part) => <Reason key={part.kind} {...part} />)}
               </Item>
             ))}
           </ul>
           <p className="build-total">
-            총액 <strong>{won(total)}</strong>
+            {upgrade ? '바꿀 부품 합계' : '총액'} <strong>{won(total)}</strong>
           </p>
           {budget != null && (
             <p className="build-sub build-budget">
@@ -214,6 +248,7 @@ function BuildView({ code }) {
               {total !== budget && `보다 ${difference(total - budget, '많아요', '적어요')}`}
             </p>
           )}
+          {kept.length > 0 && <p className="build-sub">그대로 쓰는 부품: {kept.map(({ kind }) => KINDS[kind]).join(', ')}</p>}
         </section>
 
         <div className="build-side">
@@ -262,7 +297,6 @@ function BuildView({ code }) {
   )
 }
 
-// shortcut: 업그레이드 후보는 가짜 응답이 오면 더한다
 export default function Build() {
   const { code } = useParams()
   return <BuildView key={code} code={code} />

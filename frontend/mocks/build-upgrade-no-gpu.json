@@ -1,0 +1,174 @@
+{
+  "code": "u9Ng5BwJ3t",
+  "name": null,
+  "revision": 1,
+  "readOnly": false,
+  "variant": "ENOUGH",
+  "siblingCode": null,
+  "otherBrand": null,
+  "conditions": {
+    "purpose": "GAME",
+    "game": {
+      "gameGroup": "FPS",
+      "resolution": "FHD",
+      "targetFps": 144,
+      "rayTracing": false
+    }
+  },
+  "budget": 900000,
+  "total": 670000,
+  "items": [
+    {
+      "kind": "CPU",
+      "partId": 320,
+      "name": "AMD 라이젠5 5600G",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "BOARD",
+      "partId": null,
+      "name": null,
+      "customName": "B550M PRO-VDH WIFI",
+      "customSpec": {
+        "socket": "AM4",
+        "ramType": "DDR4",
+        "formFactor": null
+      },
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "RAM",
+      "partId": null,
+      "name": null,
+      "customName": "32.0GB",
+      "customSpec": {
+        "ramType": "DDR4",
+        "totalGb": 32
+      },
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "STORAGE",
+      "partId": null,
+      "name": null,
+      "customName": "쓰던 저장장치",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "PSU",
+      "partId": null,
+      "name": null,
+      "unknown": true,
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "COOLER",
+      "partId": null,
+      "name": null,
+      "customName": "쓰던 쿨러",
+      "coolerType": null,
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "CASE",
+      "partId": 47,
+      "name": "darkFlash DMO21 블랙",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "GPU",
+      "partId": 95,
+      "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 670000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    }
+  ],
+  "verdict": "WARN",
+  "issues": [
+    {
+      "check": "DATA_MISSING",
+      "verdict": "WARN",
+      "message": "파워 용량을 몰라 확인하지 못했어요",
+      "fixes": []
+    }
+  ],
+  "performance": {
+    "purpose": "GAME",
+    "level": "GOOD",
+    "target": 144,
+    "value": 198,
+    "unit": "fps",
+    "gpuFps": 210,
+    "cpuFps": 198,
+    "bottleneck": "CPU",
+    "estimated": true,
+    "settings": "울트라, 프레임 생성 끔",
+    "measuredOn": "2026-01-01",
+    "notice": null
+  },
+  "upgrade": {
+    "keep": [
+      "CPU",
+      "BOARD",
+      "RAM",
+      "STORAGE",
+      "PSU",
+      "COOLER",
+      "CASE"
+    ],
+    "replace": [
+      {
+        "kind": "GPU",
+        "ownedName": null,
+        "reason": "NOT_OWNED",
+        "message": "그래픽카드가 없어 새로 사야 해요",
+        "partId": 95,
+        "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현",
+        "amount": 670000,
+        "alternatives": []
+      }
+    ],
+    "unknown": [
+      "PSU"
+    ]
+  },
+  "explanation": null,
+  "purchase": {
+    "open": false,
+    "reason": "NOT_CHECKED",
+    "missing": [],
+    "unchecked": [
+      "파워 용량을 몰라 확인하지 못했어요"
+    ]
+  },
+  "shared": null
+}

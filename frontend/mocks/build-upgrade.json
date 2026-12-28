@@ -1,0 +1,162 @@
+{
+  "code": "u4Gp7RtW2k",
+  "name": null,
+  "revision": 1,
+  "readOnly": false,
+  "variant": "ENOUGH",
+  "siblingCode": null,
+  "otherBrand": null,
+  "conditions": {
+    "purpose": "GAME",
+    "game": {
+      "gameGroup": "BATTLE_ROYALE",
+      "resolution": "QHD",
+      "targetFps": 144,
+      "rayTracing": false
+    }
+  },
+  "budget": 1500000,
+  "total": 1400000,
+  "items": [
+    {
+      "kind": "CPU",
+      "partId": 279,
+      "name": "AMD 라이젠5 5600",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "BOARD",
+      "partId": null,
+      "name": null,
+      "customName": "B550M PRO-VDH WIFI",
+      "customSpec": {
+        "socket": "AM4",
+        "ramType": "DDR4",
+        "formFactor": null
+      },
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "RAM",
+      "partId": null,
+      "name": null,
+      "customName": "32.0GB",
+      "customSpec": {
+        "ramType": "DDR4",
+        "totalGb": 32
+      },
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "STORAGE",
+      "partId": null,
+      "name": null,
+      "customName": "쓰던 저장장치",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "PSU",
+      "partId": 34,
+      "name": "MSI MAG A650GLS 80PLUS골드 풀모듈러 ATX3.1",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "COOLER",
+      "partId": null,
+      "name": null,
+      "customName": "쓰던 쿨러",
+      "coolerType": null,
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "CASE",
+      "partId": 47,
+      "name": "darkFlash DMO21 블랙",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "GPU",
+      "partId": 161,
+      "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 1400000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    }
+  ],
+  "verdict": "PASS",
+  "issues": [],
+  "performance": {
+    "purpose": "GAME",
+    "level": "GOOD",
+    "target": 144,
+    "value": 151,
+    "unit": "fps",
+    "gpuFps": 151,
+    "cpuFps": 163,
+    "bottleneck": "GPU",
+    "estimated": true,
+    "settings": "울트라, 프레임 생성 끔",
+    "measuredOn": "2026-01-01",
+    "notice": null
+  },
+  "upgrade": {
+    "keep": [
+      "CPU",
+      "BOARD",
+      "RAM",
+      "STORAGE",
+      "PSU",
+      "COOLER",
+      "CASE"
+    ],
+    "replace": [
+      {
+        "kind": "GPU",
+        "ownedName": "RTX 3060",
+        "reason": "PERFORMANCE",
+        "message": "목표 144프레임에 모자라요",
+        "partId": 161,
+        "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB",
+        "amount": 1400000,
+        "alternatives": []
+      }
+    ],
+    "unknown": []
+  },
+  "explanation": null,
+  "purchase": {
+    "open": false,
+    "reason": "NOT_CHECKED",
+    "missing": [],
+    "unchecked": []
+  },
+  "shared": null
+}

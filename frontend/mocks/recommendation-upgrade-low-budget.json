@@ -1,0 +1,66 @@
+{
+  "result": "OK",
+  "options": [
+    {
+      "variant": "IN_BUDGET",
+      "code": "u8Lb3NsX6d",
+      "total": 670000,
+      "diffFromBudget": -130000,
+      "upgrade": {
+        "keep": [
+          "CPU",
+          "BOARD",
+          "RAM",
+          "STORAGE",
+          "PSU",
+          "COOLER",
+          "CASE"
+        ],
+        "replace": [
+          {
+            "kind": "GPU",
+            "ownedName": "RTX 3060",
+            "reason": "PERFORMANCE",
+            "message": "목표 144프레임에 모자라요",
+            "partId": 95,
+            "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현",
+            "amount": 670000,
+            "alternatives": []
+          }
+        ],
+        "unknown": []
+      }
+    },
+    {
+      "variant": "MEET_GOAL",
+      "code": "u2Mg9KvC5h",
+      "total": 1400000,
+      "diffFromBudget": 600000,
+      "upgrade": {
+        "keep": [
+          "CPU",
+          "BOARD",
+          "RAM",
+          "STORAGE",
+          "PSU",
+          "COOLER",
+          "CASE"
+        ],
+        "replace": [
+          {
+            "kind": "GPU",
+            "ownedName": "RTX 3060",
+            "reason": "PERFORMANCE",
+            "message": "목표 144프레임에 모자라요",
+            "partId": 161,
+            "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB",
+            "amount": 1400000,
+            "alternatives": []
+          }
+        ],
+        "unknown": []
+      }
+    }
+  ],
+  "minimumBudget": null
+}

@@ -1,0 +1,36 @@
+{
+  "result": "OK",
+  "options": [
+    {
+      "variant": "ENOUGH",
+      "code": "u4Gp7RtW2k",
+      "total": 1400000,
+      "diffFromBudget": -100000,
+      "upgrade": {
+        "keep": [
+          "CPU",
+          "BOARD",
+          "RAM",
+          "STORAGE",
+          "PSU",
+          "COOLER",
+          "CASE"
+        ],
+        "replace": [
+          {
+            "kind": "GPU",
+            "ownedName": "RTX 3060",
+            "reason": "PERFORMANCE",
+            "message": "목표 144프레임에 모자라요",
+            "partId": 161,
+            "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB",
+            "amount": 1400000,
+            "alternatives": []
+          }
+        ],
+        "unknown": []
+      }
+    }
+  ],
+  "minimumBudget": null
+}

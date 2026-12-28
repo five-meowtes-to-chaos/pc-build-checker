@@ -1,0 +1,38 @@
+{
+  "result": "OK",
+  "options": [
+    {
+      "variant": "ENOUGH",
+      "code": "u9Ng5BwJ3t",
+      "total": 670000,
+      "diffFromBudget": -230000,
+      "upgrade": {
+        "keep": [
+          "CPU",
+          "BOARD",
+          "RAM",
+          "STORAGE",
+          "PSU",
+          "COOLER",
+          "CASE"
+        ],
+        "replace": [
+          {
+            "kind": "GPU",
+            "ownedName": null,
+            "reason": "NOT_OWNED",
+            "message": "그래픽카드가 없어 새로 사야 해요",
+            "partId": 95,
+            "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현",
+            "amount": 670000,
+            "alternatives": []
+          }
+        ],
+        "unknown": [
+          "PSU"
+        ]
+      }
+    }
+  ],
+  "minimumBudget": null
+}

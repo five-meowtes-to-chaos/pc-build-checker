@@ -73,7 +73,7 @@ git switch -c seoyeon/price-collector
 ## 4. PR (서연 12/23)
 
 1. 푸시한 뒤 GitHub에서 PR을 열고 양식(`.github/pull_request_template.md`)을 채움
-2. 그 기능과 관련 있는 팀원 1명을 리뷰어로 지정
+2. 리뷰어 1명은 자동으로 지정됨 (석민 → 서연 → 하윤 → 연익 → 종민 → 석민). 다른 사람이 더 맞으면 직접 바꿈 (12/28, PM 우석민)
 3. 자동 검사와 CodeRabbit(코드를 검토해 주는 AI) 의견을 보고 고침. 의견과 다르게 하려면 이유를 댓글로 남김
 4. **1명 이상 승인**을 받으면 PR을 연 사람이 합침. 합치는 방법은 **Squash and merge**(커밋 여러 개를 하나로 묶기)
 

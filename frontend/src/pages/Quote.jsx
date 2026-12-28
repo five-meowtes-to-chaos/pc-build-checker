@@ -101,7 +101,7 @@ export default function Quote() {
       } else if (result === 'NO_CHANGE' || result === 'NO_PERFORMANCE_DATA') {
         setUpgradeResult(result)
       } else {
-        // shortcut: 업그레이드에서 더 묻는 NEED_INFO는 아래 실패 안내로 간다. S4를 만들 때 나눈다.
+        // shortcut: 업그레이드에서 더 묻는 NEED_INFO는 아래 실패 안내로 간다. 질문 화면을 만들 때 나눈다.
         navigate(`/builds/${options[0].code}`)
       }
     } catch (error) {

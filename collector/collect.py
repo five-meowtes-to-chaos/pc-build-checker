@@ -21,6 +21,10 @@ MAX_FAILURES_IN_A_ROW = 5  # 페이지 구조가 바뀐 것으로 보고 멈춘�
 DATA_DIR = Path(__file__).parent / "data"
 
 
+class OutOfTime(Exception):
+    """실행 시간이 거의 끝나 남은 상품을 받을 수 없음. sleep이 던진다."""
+
+
 def read_pcodes(path):
     lines = [line.strip() for line in Path(path).read_text(encoding="utf-8-sig").splitlines()]
     pcodes = [line for line in lines if line and not line.startswith("#")]
@@ -55,6 +59,7 @@ def collect(pcodes, batch_no, day_dir, sleep=time.sleep):
         "failCount": 0,
         "skipCount": len(pcodes) - len(todo),
         "stopReason": None,
+        "blocked": False,  # 다나와가 막아서 멈췄는지
         "failures": [],
         "prices": prices,
     }
@@ -62,12 +67,13 @@ def collect(pcodes, batch_no, day_dir, sleep=time.sleep):
         return result
     in_a_row = 0
     for i, pcode in enumerate(todo):
-        if i > 0:
-            sleep(INTERVAL_SECONDS)
         try:
+            if i > 0:
+                sleep(INTERVAL_SECONDS)
             price = danawa.parse(danawa.fetch(pcode), pcode)
-        except danawa.Blocked as e:
+        except (danawa.Blocked, OutOfTime) as e:
             result["stopReason"] = str(e)
+            result["blocked"] = isinstance(e, danawa.Blocked)
         except danawa.ReadFailed as e:
             in_a_row += 1
             result["failures"].append({"pcode": pcode, "reason": str(e)})

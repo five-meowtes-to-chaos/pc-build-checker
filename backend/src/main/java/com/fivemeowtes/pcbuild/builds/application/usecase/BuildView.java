@@ -9,7 +9,7 @@ import com.fivemeowtes.pcbuild.common.domain.Kind;
  * 밖에 보여 주는 견적 (API 초안 3-3). 다른 이슈에서 채울 칸은 지금 항상 null이다.
  *
  * @param otherBrand  엔비디아/AMD 다른 쪽 견적 (#34)
- * @param verdict     고른 부품끼리의 판정. 판정 규칙(#30, #31)을 잇기 전에는 null
+ * @param verdict     고른 부품끼리의 판정. 맞춰 볼 부품이 없으면 null
  * @param performance 예상 성능 (#34)
  * @param upgrade     업그레이드에서 바꾼 것 (#35)
  * @param explanation AI 설명 (#48)
@@ -17,7 +17,7 @@ import com.fivemeowtes.pcbuild.common.domain.Kind;
  */
 public record BuildView(String code, String name, int revision, boolean readOnly, String variant, String siblingCode,
 		Object otherBrand, Map<String, Object> conditions, Integer budget, int total, List<Map<String, Object>> items,
-		String verdict, List<Object> issues, Object performance, Object upgrade, Object explanation, Purchase purchase,
+		String verdict, List<CheckView.Issue> issues, Object performance, Object upgrade, Object explanation, Purchase purchase,
 		Object shared) {
 
 	/** @param reason INCOMPLETE, NOT_CHECKED, CHANGED, FAIL. 열렸으면 null */

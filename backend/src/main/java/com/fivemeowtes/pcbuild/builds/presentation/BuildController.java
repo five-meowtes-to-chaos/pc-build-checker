@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildCommandUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildQueryUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
 import com.fivemeowtes.pcbuild.builds.presentation.request.ItemsRequest;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
 
@@ -36,6 +37,12 @@ class BuildController {
 	@GetMapping("/{code}")
 	BuildView get(@PathVariable String code) {
 		return queries.findBuild(code);
+	}
+
+	/** 간섭 확인 (API 초안 3-5) */
+	@PostMapping("/{code}/check")
+	CheckView check(@PathVariable String code) {
+		return commands.check(code);
 	}
 
 	/** 한 종류의 부품을 통째로 바꾼다. 빈 목록이면 비운다 */

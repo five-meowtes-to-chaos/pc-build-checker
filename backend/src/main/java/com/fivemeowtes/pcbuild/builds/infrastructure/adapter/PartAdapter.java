@@ -1,6 +1,7 @@
 package com.fivemeowtes.pcbuild.builds.infrastructure.adapter;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Component;
 import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
 import com.fivemeowtes.pcbuild.builds.domain.model.ItemPrice;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PartQueryUseCase;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PartView;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PartView.PriceView;
@@ -26,6 +28,11 @@ class PartAdapter implements PartPort {
 	@Override
 	public Map<Long, ListedPart> findParts(Collection<Long> partIds) {
 		return parts.findPartsByIds(partIds).stream().collect(Collectors.toMap(PartView::partId, PartAdapter::toListed));
+	}
+
+	@Override
+	public List<ListedPart> findOnSale(Kind kind) {
+		return parts.findParts(kind, null, false).stream().filter(part -> !part.price().soldOut()).map(PartAdapter::toListed).toList();
 	}
 
 	private static ListedPart toListed(PartView part) {

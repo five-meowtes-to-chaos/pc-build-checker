@@ -5,6 +5,8 @@ import static com.fivemeowtes.pcbuild.common.domain.DomainException.badInput;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -14,9 +16,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fivemeowtes.pcbuild.builds.application.command.ReplaceItemsCommand;
+import com.fivemeowtes.pcbuild.builds.application.port.CheckPort;
 import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildCommandUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
 import com.fivemeowtes.pcbuild.builds.domain.model.ItemRules;
@@ -31,19 +35,31 @@ class BuildCommandService implements BuildCommandUseCase {
 
 	private static final String CODE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
+	/** 3D로 보내는 치수 (API 초안 3-5) */
+	private static final Map<Kind, List<String>> DIMENSIONS = Map.of(
+			Kind.GPU, List.of("lengthMm", "thickMm", "heightMm"),
+			Kind.CASE, List.of("widthMm", "heightMm", "depthMm", "gpuMaxMm", "coolerMaxMm", "psuMaxMm"),
+			Kind.COOLER, List.of("widthMm", "depthMm", "heightMm"),
+			Kind.RAM, List.of("heightMm"),
+			Kind.PSU, List.of("lengthMm"),
+			Kind.BOARD, List.of("formFactor", "ramSlots"));
+
 	private final SecureRandom random = new SecureRandom();
 
 	private final BuildRepository builds;
 
 	private final PartPort parts;
 
+	private final CheckPort checks;
+
 	private final BuildViewAssembler views;
 
 	private final Clock clock;
 
-	BuildCommandService(BuildRepository builds, PartPort parts, BuildViewAssembler views, Clock clock) {
+	BuildCommandService(BuildRepository builds, PartPort parts, CheckPort checks, BuildViewAssembler views, Clock clock) {
 		this.builds = builds;
 		this.parts = parts;
+		this.checks = checks;
 		this.views = views;
 		this.clock = clock;
 	}
@@ -60,6 +76,43 @@ class BuildCommandService implements BuildCommandUseCase {
 		build.checkEditable();
 		build.replaceItems(command.kind(), toItems(command), LocalDateTime.now(clock));
 		return views.toView(builds.save(build));
+	}
+
+	/** 판정하는 동안 부품이 바뀌지 않게 견적을 잠근다. */
+	@Override
+	public CheckView check(String code) {
+		Build build = builds.findByCodeForUpdate(code).orElseThrow(() -> DomainException.notFound("없는 견적이에요"));
+		if (!build.missingKinds().isEmpty()) {
+			throw DomainException.conflict("INCOMPLETE", "부품 8종을 모두 골라 주세요");
+		}
+		Map<Long, ListedPart> found = parts.findParts(build.partIds());
+		CheckPort.Judged judged = checks.judge(build, found);
+		// 모두 쓰던 부품이면 맞춰 볼 것이 없어서 통과다
+		String verdict = Objects.requireNonNullElse(judged.verdict(), "PASS");
+		checks.record(build, verdict, judged.issues(), LocalDateTime.now(clock));
+		return new CheckView(build.getCode(), build.getRevision(), verdict, judged.stopAt(), judged.issues(),
+				dimensions(build, found));
+	}
+
+	private static Map<Kind, Map<String, Object>> dimensions(Build build, Map<Long, ListedPart> found) {
+		Map<Kind, Map<String, Object>> all = new EnumMap<>(Kind.class);
+		for (BuildItem item : build.getItems()) {
+			if (!DIMENSIONS.containsKey(item.kind())) {
+				continue;
+			}
+			ListedPart part = found.get(item.partId());
+			Map<String, Object> spec = part != null ? part.spec() : item.unknown() ? Map.of() : item.customSpec();
+			Map<String, Object> size = new LinkedHashMap<>();
+			if (item.kind() == Kind.COOLER) {
+				size.put("type", spec.get("coolerType"));
+			}
+			if (item.kind() == Kind.RAM) {
+				size.put("sticks", spec.get("sticks") instanceof Number sticks ? sticks.intValue() * item.quantity() : null);
+			}
+			DIMENSIONS.get(item.kind()).forEach(key -> size.put(key, spec.get(key)));
+			all.put(item.kind(), size);
+		}
+		return all;
 	}
 
 	private List<BuildItem> toItems(ReplaceItemsCommand command) {

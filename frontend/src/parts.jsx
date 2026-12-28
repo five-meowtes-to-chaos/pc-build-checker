@@ -49,8 +49,8 @@ export function Issues({ issues }) {
   if (issues.length === 0) return null
   return (
     <ul className="build-issues">
-      {issues.map((issue) => (
-        <Issue key={issue.check} issue={issue} />
+      {issues.map((issue, index) => (
+        <Issue key={`${issue.check}-${index}`} issue={issue} />
       ))}
     </ul>
   )

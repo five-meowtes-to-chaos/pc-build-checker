@@ -1,0 +1,60 @@
+# PR을 올리거나 main에 합칠 때마다 세 부분을 자동으로 시험한다.
+# 바뀐 폴더만 골라 돌리지 않는다. 건너뛴 검사는 "통과해야 합치기"를 켰을 때 PR을 막기 때문이다.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# 같은 PR에 새로 올리면 앞서 돌던 시험은 멈춘다
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # 시험이 MySQL 8.4를 Docker로 직접 띄운다
+      - run: ./gradlew build
+
+  collector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # 다나와에 접속하지 않는 시험만 돌린다
+      - run: python -m unittest discover collector

@@ -7,7 +7,12 @@
   --text-2: #4a5160;
   --accent: #2451d6;
   --accent-ink: #1c40ad;
+  --pass: #1d7445;
+  --pass-soft: #e4f2ea;
+  --warn: #965c0b;
+  --warn-soft: #fbefd9;
   --fail: #be3a30;
+  --fail-soft: #fbe5e2;
 
   color: var(--text);
   background: var(--bg);

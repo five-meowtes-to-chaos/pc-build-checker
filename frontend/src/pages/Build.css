@@ -122,6 +122,23 @@
   color: var(--fail);
 }
 
+/* 좁은 화면에서 부품 칸이 두 개로 줄어도 같은 줄 전체를 쓴다 */
+.build-reason {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.build-reason p {
+  margin: 0;
+}
+
+.build-reason p + p {
+  margin-top: 12px;
+  color: var(--text);
+  font-weight: 600;
+}
+
 .build-total {
   display: flex;
   justify-content: space-between;

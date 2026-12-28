@@ -85,9 +85,20 @@ function questionsOf(purpose, owned) {
   }[purpose]().filter(Boolean)
 }
 
-function recommend({ purpose, budget, game, ownedItems }) {
-  const questions = ownedItems.length > 0 ? questionsOf(purpose, ownedItems) : []
+// 보낸 부품으로 계산하지 않는다. 정해 둔 견적 중 하나를 고르고, 견적의 용도는 늘 게임이다
+function upgrade({ purpose, budget, game, ownedItems }) {
+  const hasGpu = ownedItems.some(({ kind }) => kind === 'GPU')
+  if (hasGpu && game?.gameGroup === 'LIGHT') return read('recommendation-no-change')
+  const questions = questionsOf(purpose, ownedItems)
   if (questions.length > 0) return { result: 'NEED_INFO', options: [], minimumBudget: null, questions }
+  if (!hasGpu) return read('recommendation-upgrade-no-gpu')
+  if (purpose === 'VIDEO') return read('recommendation-upgrade-cpu')
+  return read(budget !== null && budget < 1400000 ? 'recommendation-upgrade-low-budget' : 'recommendation-upgrade-ok')
+}
+
+function recommend(request) {
+  const { purpose, budget, game, ownedItems } = request
+  if (ownedItems.length > 0) return upgrade(request)
   const only = purpose === 'VIDEO' ? 'build-video' : game?.gameGroup === 'LIGHT' && 'build-light-game'
   if (budget !== null && budget < 1100000) return read('recommendation-impossible')
   if (only) {
@@ -121,6 +132,8 @@ function putItems(build, kind, sent) {
     verdict: verdictOf(items),
     explanation: null,
     otherBrand: null,
+    // 바꾼 부품에는 전 부품과 견준 대체안이 맞지 않는다
+    upgrade: build.upgrade && { ...build.upgrade, replace: build.upgrade.replace.map((part) => (part.kind === kind ? { ...part, alternatives: [] } : part)) },
     purchase: { open: false, reason: missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED', missing, unchecked: [] },
   }
 }
@@ -192,7 +205,7 @@ async function answer(method, url, req) {
     }
     case 'POST builds': {
       const blank = { ...read('build-basic'), code: `pick${Date.now().toString(36)}`.slice(0, 12), revision: 0 }
-      const build = putItems({ ...blank, variant: null, conditions: null, budget: null, performance: null, items: [] }, 'CPU', [])
+      const build = putItems({ ...blank, variant: null, conditions: null, budget: null, performance: null, upgrade: null, items: [] }, 'CPU', [])
       builds.set(build.code, build)
       return build
     }

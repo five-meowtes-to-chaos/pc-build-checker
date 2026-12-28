@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { AI_TASKS, GAME_GROUPS, PURPOSES, UHD, VIDEO_WORKS } from '../options.js'
-import { difference, Issues, KINDS, MissingParts, Pill, PriceNotes, won } from '../parts.jsx'
+import { difference, Issues, KINDS, MissingParts, Pill, PriceNotes, PURCHASE_CLOSED, won } from '../parts.jsx'
 import './Build.css'
 
 const LEVELS = { GOOD: '쾌적', OK: '가능', HARD: '버거움' }
-const PURCHASE_CLOSED = {
-  NOT_CHECKED: '간섭 확인을 먼저 해 주세요',
-  CHANGED: '부품이 바뀌었어요. 간섭 확인을 다시 해 주세요',
-  FAIL: '안 맞는 부품이 있어서 구매할 수 없어요',
-}
 
 const labelOf = (options, value) => options.find(([key]) => key === value)?.[1]
 const resolutionOf = (value) => (value === 'UHD' ? UHD[1] : value)

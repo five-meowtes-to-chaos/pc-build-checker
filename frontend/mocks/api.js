@@ -31,7 +31,41 @@ function verdictOf(items) {
   return judge(items).length > 0 ? 'FAIL' : 'PASS'
 }
 
+// 간섭 확인을 마쳐 구매가 열린 견적. S6이 생기기 전에 S7을 보려고 쓴다
+function checkedBuild() {
+  const basic = read('build-basic')
+  const items = basic.items.map((item) =>
+    item.kind === 'PSU' ? { kind: 'PSU', partId: null, name: null, unknown: true, quantity: 1, owned: true, assumed: false, price: null } : item,
+  )
+  const message = '파워 용량을 몰라 확인하지 못했어요'
+  return {
+    ...basic,
+    code: 'checked',
+    items,
+    total: basic.total - 80000,
+    verdict: 'WARN',
+    issues: [{ check: 'DATA_MISSING', verdict: 'WARN', message, fixes: [] }],
+    purchase: { open: true, reason: null, missing: [], unchecked: [message] },
+  }
+}
+
+function purchase({ items, total, verdict, issues }, route) {
+  if (route === 'ASSEMBLY') return { route, partsTotal: total, fee: 5000, feeBasis: '조립 확정 건당 5,000원', check: { verdict, issues } }
+  const malls = items
+    .filter(({ price }) => price)
+    .map(({ partId, price }) => ({
+      partId,
+      productUrl: 'https://www.danawa.com/',
+      offers: [
+        { mallName: '예시 쇼핑몰 A', amount: price.amount, shippingFee: 0 },
+        { mallName: '예시 쇼핑몰 B', amount: price.amount + 3000, shippingFee: null },
+      ],
+    }))
+  return { route, partsTotal: total, fee: Math.round(total * 0.03), feeBasis: '판매액의 3%', malls }
+}
+
 function getBuild(code) {
+  if (code === 'checked' && !builds.has(code)) return checkedBuild()
   return builds.get(code) ?? { ...read('build-basic'), code }
 }
 
@@ -82,6 +116,8 @@ async function answer(method, url, req) {
       return read('explanation')
     case 'POST builds/:code/share':
       return { code: 's3Rk8TnV5b' }
+    case 'POST builds/:code/purchases':
+      return purchase(getBuild(code), (await json(req)).route)
     case 'GET parts': {
       const wanted = url.searchParams.get('kind')
       const others = url.searchParams.has('build')

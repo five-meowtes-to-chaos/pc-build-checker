@@ -1,0 +1,120 @@
+.purchase-unchecked {
+  margin-top: 24px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--warn-soft);
+}
+
+.purchase-unchecked h2,
+.purchase-result h2 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.purchase-unchecked ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.purchase-routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.purchase-routes button {
+  padding: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.purchase-routes button:hover,
+.purchase-routes button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.purchase-routes button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.purchase-routes strong {
+  display: block;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.purchase-result {
+  margin-top: 32px;
+}
+
+.purchase-mall {
+  padding: 14px 0;
+  border-top: 1px solid var(--line-strong);
+}
+
+.purchase-mall p {
+  margin: 0;
+}
+
+.purchase-mall .build-kind {
+  margin-right: 8px;
+}
+
+.purchase-mall ol {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.purchase-mall ol li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 16px;
+}
+
+.purchase-mall ol li:not(:first-child) {
+  color: var(--text-2);
+}
+
+.purchase-mall ol strong {
+  font-weight: 600;
+}
+
+.purchase-sum {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 16px;
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 2px solid var(--text);
+}
+
+.purchase-sum dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.purchase-sum small {
+  margin-left: 8px;
+  color: var(--text-2);
+}
+
+@media (max-width: 480px) {
+  .purchase-mall ol li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .purchase-mall ol small {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}

@@ -1,4 +1,4 @@
-// S3, S5가 같이 쓰는 부품·판정 표시
+// S3, S5, S7이 같이 쓰는 부품·판정 표시
 export const KINDS = {
   CPU: 'CPU',
   BOARD: '메인보드',
@@ -10,6 +10,11 @@ export const KINDS = {
   GPU: '그래픽카드',
 }
 export const VERDICTS = { PASS: '통과', WARN: '주의', FAIL: '불가' }
+export const PURCHASE_CLOSED = {
+  NOT_CHECKED: '간섭 확인을 먼저 해 주세요',
+  CHANGED: '부품이 바뀌었어요. 간섭 확인을 다시 해 주세요',
+  FAIL: '안 맞는 부품이 있어서 구매할 수 없어요',
+}
 const TRENDS = { LOW: '싼 편', HIGH: '비싼 편' }
 
 export const won = (amount) => `${amount.toLocaleString('ko-KR')}원`

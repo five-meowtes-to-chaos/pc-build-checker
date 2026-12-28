@@ -33,6 +33,8 @@ import com.fivemeowtes.pcbuild.common.domain.Kind;
 @Transactional
 class BuildCommandService implements BuildCommandUseCase {
 
+	static final String INCOMPLETE_MESSAGE = "부품 8종을 모두 골라 주세요";
+
 	private static final String CODE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 	/** 3D로 보내는 치수 (API 초안 3-5) */
@@ -83,7 +85,7 @@ class BuildCommandService implements BuildCommandUseCase {
 	public CheckView check(String code) {
 		Build build = builds.findByCodeForUpdate(code).orElseThrow(() -> DomainException.notFound("없는 견적이에요"));
 		if (!build.missingKinds().isEmpty()) {
-			throw DomainException.conflict("INCOMPLETE", "부품 8종을 모두 골라 주세요");
+			throw DomainException.conflict("INCOMPLETE", INCOMPLETE_MESSAGE);
 		}
 		Map<Long, ListedPart> found = parts.findParts(build.partIds());
 		CheckPort.Judged judged = checks.judge(build, found);
@@ -94,7 +96,7 @@ class BuildCommandService implements BuildCommandUseCase {
 				dimensions(build, found));
 	}
 
-	private static Map<Kind, Map<String, Object>> dimensions(Build build, Map<Long, ListedPart> found) {
+	static Map<Kind, Map<String, Object>> dimensions(Build build, Map<Long, ListedPart> found) {
 		Map<Kind, Map<String, Object>> all = new EnumMap<>(Kind.class);
 		for (BuildItem item : build.getItems()) {
 			if (!DIMENSIONS.containsKey(item.kind())) {

@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
-/** 간섭 확인 (#42). 부품과 가격은 시험용으로 지어낸 값이다. */
+/** 간섭 확인 (#42)과 구매 (#43). 부품과 가격은 시험용으로 지어낸 값이다. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -177,6 +177,83 @@ class CheckApiTests {
 		assertThat(read(get("/api/parts?kind=GPU&build=" + code), "$.parts[*].verdictInBuild")).isEqualTo(List.of("PASS", "FAIL"));
 		assertThat(read(get("/api/parts?kind=GPU"), "$.parts[0].verdictInBuild")).isNull();
 		assertThat(get("/api/parts?kind=GPU&build=nothing123")).hasStatus(404);
+	}
+
+	// ---------- 구매 (#43) ----------
+
+	@Test
+	void 부품만_사면_싼_쇼핑몰부터_주고_수수료는_판매액의_3퍼센트다() {
+		String code = checkedBuild();
+		jdbc.update("UPDATE part SET danawa_pcode = '123', pack_qty = 2 WHERE id = 3");
+		jdbc.update("UPDATE part_price SET unit_price = NULL, sold_out = TRUE WHERE part_id = 7");
+		jdbc.update("INSERT INTO part_price (part_id, price_date, unit_price, collected_at) VALUES (7, ?, 39999, NOW())", TODAY.minusDays(1));
+		jdbc.update("INSERT INTO mall_offer (part_id, mall_name, unit_price, shipping_fee, collected_at) VALUES (3, '비싼 곳', 52000, 0, NOW()), (3, '싼 곳', 50000, NULL, NOW())");
+
+		MvcTestResult result = purchase(code, "{\"route\": \"PARTS\"}");
+		// 램은 낱개 2개 × 2세트다: 200,000 + 100,000 + 400,000 + 90,000 + 80,000 + 20,000 + 39,999 + 900,000
+		assertThat(readMap(result, "$")).containsEntry("partsTotal", 1_829_999).containsEntry("fee", 54_899)
+			.containsEntry("feeBasis", "판매액의 3%").doesNotContainKey("check");
+		assertThat(read(result, "$.malls[2]")).isEqualTo(JsonPath.read("""
+				{"partId": 3, "productUrl": "https://prod.danawa.com/info/?pcode=123", "offers": [
+				  {"mallName": "싼 곳", "amount": 200000, "shippingFee": null},
+				  {"mallName": "비싼 곳", "amount": 208000, "shippingFee": 0}]}
+				""", "$"));
+		// 품절이면 살 수 있는 곳을 주지 않는다
+		assertThat(readMap(result, "$.malls[6]")).containsEntry("partId", 7).containsEntry("productUrl", null).containsEntry("offers", List.of());
+		assertThat(jdbc.queryForMap("SELECT route, fee, check_run_id = (SELECT MAX(id) FROM check_run) AS same_check FROM purchase_demo"))
+			.containsEntry("route", "PARTS").containsEntry("fee", 54_899).containsEntry("same_check", 1L);
+	}
+
+	@Test
+	void 조립을_맡기면_간섭_확인_결과가_함께_넘어간다() {
+		String code = checkedBuild();
+		put(code, "PSU", "{\"unknown\": true, \"owned\": true}");
+		MvcTestResult check = check(code);
+		MvcTestResult result = purchase(code, "{\"route\": \"ASSEMBLY\"}");
+		assertThat(readMap(result, "$")).containsEntry("fee", 5000).containsEntry("feeBasis", "조립 확정 건당 5,000원").doesNotContainKey("malls");
+		assertThat(read(result, "$.check")).isEqualTo(read(check, "$"));
+		// 몰라서 확인하지 못한 항목은 구매 직전에 다시 보여 준다
+		assertThat((List<String>) read(get("/api/builds/" + code), "$.purchase.unchecked")).contains("파워 용량을 몰라 확인하지 못했어요");
+	}
+
+	@Test
+	void 확인하지_않았거나_바꿨거나_불가면_구매가_열리지_않는다() {
+		String code = buildWith(9);
+		assertClosed(code, "간섭 확인을 먼저 해 주세요");
+		check(code);
+		put(code, "GPU", "{\"partId\": 10}");
+		assertClosed(code, "부품이 바뀌었어요. 간섭 확인을 다시 해 주세요");
+		check(code);
+		assertClosed(code, "안 맞는 부품이 있어서 구매할 수 없어요");
+		put(code, "GPU", "");
+		assertClosed(code, "부품 8종을 모두 골라 주세요");
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_demo", Integer.class)).isZero();
+	}
+
+	@Test
+	void 없는_갈래나_없는_견적은_받지_않는다() {
+		String code = checkedBuild();
+		for (String body : List.of("{}", "{\"route\": \"GIFT\"}", "")) {
+			assertThat(read(purchase(code, body), "$.error")).isEqualTo("BAD_INPUT");
+		}
+		assertThat(purchase("nothing123", "{\"route\": \"PARTS\"}")).hasStatus(404);
+	}
+
+	String checkedBuild() {
+		String code = buildWith(9);
+		put(code, "RAM", "{\"partId\": 3, \"quantity\": 2}");
+		assertThat(read(check(code), "$.verdict")).isEqualTo("PASS");
+		return code;
+	}
+
+	void assertClosed(String code, String message) {
+		MvcTestResult result = purchase(code, "{\"route\": \"PARTS\"}");
+		assertThat(result).hasStatus(409);
+		assertThat(readMap(result, "$")).isEqualTo(Map.of("error", "PURCHASE_CLOSED", "message", message));
+	}
+
+	MvcTestResult purchase(String code, String body) {
+		return mvc.post().uri("/api/builds/{code}/purchases", code).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
 	}
 
 	// ---------- 도우미 ----------

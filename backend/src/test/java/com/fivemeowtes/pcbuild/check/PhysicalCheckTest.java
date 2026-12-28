@@ -78,8 +78,38 @@ class PhysicalCheckTest {
         Gpu unknown = new Gpu(null, null, null, false, false, true);
         List<CheckIssue> r = PhysicalCheck.run(parts(unknown, CASE, null, null, null, null));
         assertTrue(r.stream().allMatch(i -> i.check().equals("DATA_MISSING") && i.verdict() == Verdict.WARN), r.toString());
+        assertEquals(java.util.Set.of("GPU_LENGTH", "GPU_HEIGHT", "GPU_THICKNESS"),
+                r.stream().map(CheckIssue::about).collect(java.util.stream.Collectors.toSet()));
         assertEquals("그래픽카드 치수를 몰라 그래픽카드 길이를 확인하지 못했어요",
                 r.stream().filter(i -> "GPU_LENGTH".equals(i.about())).findFirst().orElseThrow().message());
+    }
+
+    @Test
+    void 모르는_치수가_있어도_아는_쪽_값은_남긴다() {
+        Gpu g = new Gpu(280.0, null, 50.0, false, false, false);
+        Case c = new Case(null, 160.0, 160.0, 7, "ATX", null, false);
+        List<CheckIssue> r = PhysicalCheck.run(parts(g, c, null, null, null, null));
+        CheckIssue len = r.stream().filter(i -> "GPU_LENGTH".equals(i.about())).findFirst().orElseThrow();
+        assertEquals(280.0, len.actual());
+        assertNull(len.limit());
+        assertNull(len.over());
+        assertEquals("케이스 치수를 몰라 그래픽카드 길이를 확인하지 못했어요", len.message());
+        CheckIssue h = r.stream().filter(i -> "GPU_HEIGHT".equals(i.about())).findFirst().orElseThrow();
+        assertNull(h.actual());
+        assertEquals(160.0, h.limit());
+    }
+
+    @Test
+    void 소수_치수로_여유가_정확히_5mm면_통과() {
+        Cooler c1232 = new Cooler(false, 123.2, 120.0, null, false, false);
+        Case c1282 = new Case(300.0, 128.2, 160.0, 7, "ATX", null, false);
+        assertTrue(none(PhysicalCheck.run(parts(null, c1282, c1232, null, null, null)), "COOLER_HEIGHT"));
+        Gpu g = new Gpu(295.3, 120.0, 50.0, false, false, false);
+        Case c3003 = new Case(300.3, 165.0, 160.0, 7, "ATX", null, false);
+        assertTrue(none(PhysicalCheck.run(parts(g, c3003, null, null, null, null)), "GPU_LENGTH"));
+        Psu p = new Psu(150.1, false);
+        Case c1551 = new Case(300.0, 165.0, 155.1, 7, "ATX", null, false);
+        assertTrue(none(PhysicalCheck.run(parts(null, c1551, null, null, p, null)), "PSU_LENGTH"));
     }
 
     @Test
@@ -164,6 +194,13 @@ class PhysicalCheckTest {
         assertEquals(Verdict.FAIL, only(PhysicalCheck.run(parts(null, top240, r360, null, null, null)), "RADIATOR_MOUNT").verdict());
         assertEquals(Verdict.FAIL, only(PhysicalCheck.run(parts(null, airOnly, r360, null, null, null)), "RADIATOR_MOUNT").verdict());
         assertTrue(PhysicalCheck.run(parts(null, CASE, r360, null, null, null)).isEmpty());
+        // 라디에이터 크기를 몰라도 윗면 자리가 확인 안 된 케이스면 불가
+        Cooler unknownSize = new Cooler(true, null, null, null, false, false);
+        List<CheckIssue> r = PhysicalCheck.run(parts(null, airOnly, unknownSize, null, null, null));
+        assertEquals(Verdict.FAIL, only(r, "RADIATOR_MOUNT").verdict());
+        assertEquals("RADIATOR", PhysicalCheck.stopAt(r));
+        // 윗면 자리가 확인된 케이스인데 크기를 모르면 주의
+        assertEquals("RADIATOR_MOUNT", only(PhysicalCheck.run(parts(null, CASE, unknownSize, null, null, null)), "DATA_MISSING").about());
         Cooler front = new Cooler(true, null, null, 360, true, false);
         assertEquals("앞면 장착은 아직 확인할 수 없어요", only(PhysicalCheck.run(parts(null, CASE, front, null, null, null)), "DATA_MISSING").message());
     }

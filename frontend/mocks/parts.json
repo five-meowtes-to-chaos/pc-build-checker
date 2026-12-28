@@ -1,0 +1,17 @@
+[
+  { "partId": 2, "kind": "CPU", "name": "AMD 라이젠5 9600X 멀티팩", "amount": 258000 },
+  { "partId": 3, "kind": "CPU", "name": "AMD 라이젠7 7800X3D 멀티팩", "amount": 320000 },
+  { "partId": 279, "kind": "CPU", "name": "AMD 라이젠5 5600", "amount": null },
+  { "partId": 11, "kind": "BOARD", "name": "MSI PRO B650M-B", "amount": 102000 },
+  { "partId": 21, "kind": "RAM", "name": "Apacer DDR5-6000 CL38 NOX BLACK 32GB(16Gx2)", "amount": 712000 },
+  { "partId": 27, "kind": "STORAGE", "name": "ESSENCORE KLEVV CRAS C910G 1TB", "amount": 210000 },
+  { "partId": 34, "kind": "PSU", "name": "MSI MAG A650GLS 80PLUS골드 풀모듈러 ATX3.1", "amount": 80000 },
+  { "partId": 41, "kind": "COOLER", "name": "DEEPCOOL AG400 G2 블랙", "coolerType": "AIR", "amount": 21000 },
+  { "partId": 44, "kind": "COOLER", "name": "ID-COOLING FX 240 INF 데이븐 블랙", "coolerType": "LIQUID", "amount": 57000 },
+  { "partId": 47, "kind": "CASE", "name": "darkFlash DMO21 블랙", "amount": 20000 },
+  { "partId": 53, "kind": "CASE", "name": "DAVEN D7 Mesh 세븐팬 블랙", "amount": 48000, "spec": { "maxBoard": "ATX", "gpuMaxMm": 400, "frontType": "MESH" } },
+  { "partId": 95, "kind": "GPU", "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현", "amount": 668000 },
+  { "partId": 161, "kind": "GPU", "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB", "amount": 1400000 },
+  { "partId": 186, "kind": "GPU", "name": "갤럭시 GALAX 지포스 RTX 5070 BLACK OC D7 12GB", "amount": 1421000 },
+  { "partId": 181, "kind": "GPU", "name": "길이 338mm 그래픽카드 (불가 예시)", "amount": 1463000 }
+]

@@ -1,29 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { AI_TASKS, GAME_GROUPS, PURPOSES, UHD, VIDEO_WORKS } from '../options.js'
+import { difference, Issues, KINDS, MissingParts, Pill, PriceNotes, won } from '../parts.jsx'
 import './Build.css'
 
-const KINDS = {
-  CPU: 'CPU',
-  BOARD: '메인보드',
-  RAM: '램',
-  STORAGE: '저장장치',
-  PSU: '파워',
-  COOLER: '쿨러',
-  CASE: '케이스',
-  GPU: '그래픽카드',
-}
-const VERDICTS = { PASS: '통과', WARN: '주의', FAIL: '불가' }
 const LEVELS = { GOOD: '쾌적', OK: '가능', HARD: '버거움' }
-const TRENDS = { LOW: '싼 편', HIGH: '비싼 편' }
 const PURCHASE_CLOSED = {
   NOT_CHECKED: '간섭 확인을 먼저 해 주세요',
   CHANGED: '부품이 바뀌었어요. 간섭 확인을 다시 해 주세요',
   FAIL: '안 맞는 부품이 있어서 구매할 수 없어요',
 }
 
-const won = (amount) => `${amount.toLocaleString('ko-KR')}원`
-const difference = (amount, more, less) => (amount < 0 ? `${won(-amount)} ${less}` : `${won(amount)} ${more}`)
 const labelOf = (options, value) => options.find(([key]) => key === value)?.[1]
 const resolutionOf = (value) => (value === 'UHD' ? UHD[1] : value)
 
@@ -41,13 +28,8 @@ function describe({ purpose, game, video, localAi }) {
   return [labelOf(PURPOSES, purpose), ...details].filter(Boolean).join(' · ')
 }
 
-function Pill({ verdict }) {
-  return <span className={`pill pill-${verdict.toLowerCase()}`}>{VERDICTS[verdict]}</span>
-}
-
 function Item({ item, pickUrl }) {
   const { price, substitute } = item
-  const [, month, day] = price?.date.split('-').map(Number) ?? []
   return (
     <li className="build-item">
       <span className="build-kind">{KINDS[item.kind]}</span>
@@ -70,31 +52,8 @@ function Item({ item, pickUrl }) {
       </div>
       <div className="build-price">
         {price ? won(price.amount) : '가진 부품'}
-        {price?.stale && (
-          <small>
-            {month}/{day} 기준
-          </small>
-        )}
-        {TRENDS[price?.trend] && <small>{TRENDS[price.trend]}</small>}
+        {price && <PriceNotes price={price} />}
       </div>
-    </li>
-  )
-}
-
-function Issue({ issue }) {
-  return (
-    <li>
-      <Pill verdict={issue.verdict} /> {issue.message}
-      {issue.fixes?.length > 0 && (
-        <ul className="build-fixes">
-          {issue.fixes.map((fix) => (
-            <li key={fix.partId}>
-              {KINDS[fix.kind]} → {fix.name}: {VERDICTS[fix.verdictAfter]},{' '}
-              {difference(fix.priceDiff, '더 들어요', '덜 들어요')}
-            </li>
-          ))}
-        </ul>
-      )}
     </li>
   )
 }
@@ -253,13 +212,7 @@ function BuildView({ code }) {
             <section>
               <h2>판정</h2>
               {isUnchecked ? <span className="pill">확인 전</span> : <Pill verdict={build.verdict} />}
-              {issues.length > 0 && (
-                <ul className="build-issues">
-                  {issues.map((issue) => (
-                    <Issue key={issue.check} issue={issue} />
-                  ))}
-                </ul>
-              )}
+              <Issues issues={issues} />
             </section>
           )}
 
@@ -274,10 +227,7 @@ function BuildView({ code }) {
 
           <div className="build-actions">
             {isIncomplete ? (
-              <p>
-                {purchase.missing.map((kind) => KINDS[kind]).join(', ')}
-                {purchase.missing.at(-1) === 'RAM' ? '을' : '를'} 골라 주세요
-              </p>
+              <MissingParts missing={purchase.missing} />
             ) : (
               <>
                 <Link className={isUnchecked ? 'button button-primary' : 'button'} to={`/builds/${code}/check`}>

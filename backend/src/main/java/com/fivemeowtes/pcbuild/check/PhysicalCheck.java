@@ -15,7 +15,7 @@ import java.util.Map;
  */
 public final class PhysicalCheck {
 
-	/** 여유가 이것보다 작으면 주의 (01 5-1 "여유 5mm 미만"). 차이는 0.1mm로 반올림해서 비교한다 (소수 오차로 5.0이 4.999…가 되지 않게) */
+	/** 여유가 이것보다 작으면 주의 (01 5-1 "여유 5mm 미만"). 차이는 0.01mm로 반올림해서 비교한다 (소수 오차로 5.0이 4.999…가 되지 않게). 화면에 보이는 숫자만 0.1mm로 */
 	static final double WARN_MARGIN_MM = 5.0;
 
 	/** 그래픽카드 전원 케이블 자리 (16핀 · 8핀 같음, 01 0-2 · 5-1 v2.38) */
@@ -92,7 +92,7 @@ public final class PhysicalCheck {
 			missing(length == null ? "그래픽카드" : "케이스", "그래픽카드 길이", length, max, Kind.GPU, Kind.CASE);
 			return;
 		}
-		double room = round1(max - length);
+		double room = exact(max - length);
 		if (gpu.assumed() && gpu.tier() == null) {
 			// 구형(가진 부품용) 그래픽카드를 두고 케이스만 바꿀 때: 가장 긴 제품도 여유 5mm 이상이면 통과, 아니면 불가 대신 주의 (01 5-1 v2.38)
 			add(CheckName.GPU_ASSUMED, room < WARN_MARGIN_MM ? Verdict.WARN : Verdict.PASS, length, max,
@@ -124,7 +124,7 @@ public final class PhysicalCheck {
 			return;
 		}
 		// 그래픽카드 높이 + 케이블 35mm > 케이스 쿨러 최대 높이면 주의. 주의까지만 (01 5-1 v1.11)
-		double lack = round1(need - max);
+		double lack = exact(need - max);
 		add(CheckName.GPU_HEIGHT, lack > 0 ? Verdict.WARN : Verdict.PASS, need, max,
 				"전원 케이블이 옆판에 눌릴 수 있어요. 케이블 자리까지 " + mm(lack) + " 모자라요", Kind.GPU, Kind.CASE); // API 3-5 예시
 	}
@@ -138,13 +138,13 @@ public final class PhysicalCheck {
 		Integer slots = pcCase == null ? null
 				: pcCase.slotCount() != null ? pcCase.slotCount() : SLOTS_BY_BOARD.get(pcCase.maxBoard());
 		int pos = board != null && board.x16SlotPos() != null ? board.x16SlotPos() : DEFAULT_X16_SLOT;
-		Double space = slots == null ? null : round1((slots - pos + 1) * SLOT_PITCH_MM);
+		Double space = slots == null ? null : exact((slots - pos + 1) * SLOT_PITCH_MM);
 		if (thick == null || space == null) {
 			missing(thick == null ? "그래픽카드" : "케이스", "그래픽카드 아래쪽 여유", thick, space, Kind.GPU, Kind.CASE);
 			return;
 		}
 		// 남는 자리 = (슬롯 수 − 그래픽카드 슬롯 위치 + 1) × 20.3 − 두께. 5mm 미만이면 주의, 불가는 없음 (01 5-1 v2.38)
-		double room = round1(space - thick);
+		double room = exact(space - thick);
 		add(CheckName.GPU_THICKNESS, room < WARN_MARGIN_MM ? Verdict.WARN : Verdict.PASS, thick, space,
 				room < 0 ? "그래픽카드가 케이스 아래쪽 자리보다 " + mm(-room) + " 두꺼워요. 아래쪽 공간을 확인하세요" // [제안]
 						: "그래픽카드 아래쪽 여유가 " + mm(room) + "뿐이에요", // [제안]
@@ -187,7 +187,7 @@ public final class PhysicalCheck {
 			missing(height == null ? "쿨러" : "케이스", "쿨러 높이", height, max, Kind.COOLER, Kind.CASE);
 			return;
 		}
-		double room = round1(max - height);
+		double room = exact(max - height);
 		if (room < 0) {
 			add(CheckName.COOLER_HEIGHT, Verdict.FAIL, height, max, "쿨러가 케이스보다 " + mm(-room) + " 높아요", Kind.COOLER,
 					Kind.CASE); // [제안]
@@ -209,14 +209,15 @@ public final class PhysicalCheck {
 			return;
 		}
 		Double width = cooler == null ? null : cooler.widthMm();
-		double distance = board != null && board.cpuToX16Mm() != null ? board.cpuToX16Mm() : DEFAULT_CPU_TO_X16_MM;
+		Double knownDistance = board == null ? null : board.cpuToX16Mm();
 		if (width == null) {
-			missing("쿨러", "쿨러와 그래픽카드 사이", null, distance, Kind.COOLER, Kind.GPU);
+			missing("쿨러", "쿨러와 그래픽카드 사이", null, knownDistance, Kind.COOLER, Kind.GPU);
 			return;
 		}
+		double distance = knownDistance != null ? knownDistance : DEFAULT_CPU_TO_X16_MM;
 		// 여유 = CPU에서 슬롯까지 거리 − 쿨러 폭 ÷ 2 − 뒤판 5mm. 5mm 미만이면 주의, 불가는 없음 (01 5-1 v2.38)
-		double need = round1(width / 2 + GPU_BACKPLATE_MM);
-		double room = round1(distance - need);
+		double need = exact(width / 2 + GPU_BACKPLATE_MM);
+		double room = exact(distance - need);
 		add(CheckName.COOLER_GPU, room < WARN_MARGIN_MM ? Verdict.WARN : Verdict.PASS, need, distance,
 				room < 0 ? "쿨러가 그래픽카드 자리에 " + mm(-room) + " 걸칠 수 있어요" // [제안]
 						: "쿨러와 그래픽카드 사이 여유가 " + mm(room) + "뿐이에요", // [제안]
@@ -250,7 +251,7 @@ public final class PhysicalCheck {
 			missing(length == null ? "파워" : "케이스", "파워 길이", length, max, Kind.PSU, Kind.CASE);
 			return;
 		}
-		double room = round1(max - length);
+		double room = exact(max - length);
 		if (room < 0) {
 			add(CheckName.PSU_LENGTH, Verdict.FAIL, length, max, "파워가 케이스 자리보다 " + mm(-room) + " 길어요", Kind.PSU,
 					Kind.CASE); // [제안]
@@ -291,6 +292,11 @@ public final class PhysicalCheck {
 		char last = word.charAt(word.length() - 1);
 		if (last < 0xAC00 || last > 0xD7A3) return "를";
 		return (last - 0xAC00) % 28 == 0 ? "를" : "을";
+	}
+
+	/** 판정 비교용. 치수는 0.1mm 단위지만 쿨러 폭 ÷ 2가 0.05mm 단위라 0.01mm까지 본다 */
+	static double exact(double value) {
+		return Math.round(value * 100) / 100.0;
 	}
 
 	static double round1(double value) {

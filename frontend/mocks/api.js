@@ -1,0 +1,111 @@
+import { readFileSync } from 'node:fs'
+import { json } from 'node:stream/consumers'
+
+// shortcut: 백엔드가 생길 때까지 npm run dev에서만 가짜로 답한다. 생기면 mocks/를 지우고 vite.config.js에 server.proxy를 넣는다.
+const read = (name) => JSON.parse(readFileSync(new URL(`./${name}.json`, import.meta.url)))
+const BASIC = 'k7Qm2XwP9a'
+const builds = new Map()
+
+const priceOf = (amount) => ({ amount, date: '2026-12-24', stale: false, trend: 'NORMAL', soldOut: false })
+
+// 진짜 판정이 아니다. 338mm 그래픽카드와 그보다 짧은 케이스를 같이 고르면 불가가 되는 것만 흉내 낸다
+function judge(items) {
+  const pcCase = items.find(({ kind }) => kind === 'CASE')
+  const limit = pcCase?.customSpec?.gpuMaxMm ?? { 47: 300 }[pcCase?.partId] ?? 400
+  if (!pcCase || limit >= 338 || !items.some(({ partId }) => partId === 181)) return []
+  const over = 338 - limit
+  return [
+    {
+      check: 'GPU_LENGTH',
+      verdict: 'FAIL',
+      message: `그래픽카드가 케이스보다 ${over}mm 길어요`,
+      fixes: [
+        { kind: 'GPU', partId: 161, name: 'GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB', priceDiff: -63000, verdictAfter: 'PASS' },
+      ],
+    },
+  ]
+}
+
+function verdictOf(items) {
+  if (items.length < 2) return null
+  return judge(items).length > 0 ? 'FAIL' : 'PASS'
+}
+
+function getBuild(code) {
+  return builds.get(code) ?? { ...read('build-basic'), code }
+}
+
+function putItems(build, kind, sent) {
+  const parts = read('parts')
+  const order = ['CPU', 'BOARD', 'RAM', 'STORAGE', 'PSU', 'COOLER', 'CASE', 'GPU']
+  const added = sent.map((item) => {
+    const part = parts.find(({ partId }) => partId === item.partId)
+    return { partId: null, name: null, ...item, kind, ...(part && { name: part.name }), ...(kind === 'COOLER' && { coolerType: part?.coolerType ?? null }), price: part && !item.owned ? priceOf(part.amount) : null }
+  })
+  const items = [...build.items.filter((item) => item.kind !== kind), ...added]
+  items.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+  const missing = order.filter((name) => !items.some((item) => item.kind === name))
+  return {
+    ...build,
+    revision: build.revision + 1,
+    items,
+    total: items.reduce((sum, { price }) => sum + (price?.amount ?? 0), 0),
+    issues: judge(items),
+    verdict: verdictOf(items),
+    explanation: null,
+    purchase: { open: false, reason: missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED', missing, unchecked: [] },
+  }
+}
+
+async function answer(method, url, req) {
+  const [resource, code, action, kind] = url.pathname.slice(1).split('/')
+  const route = `${method} ${[resource, code && ':code', action].filter(Boolean).join('/')}`
+  if (code === 'none') return
+  switch (route) {
+    case 'POST recommendations': {
+      const { budget } = await json(req)
+      builds.delete(BASIC)
+      return read(budget !== null && budget < 1100000 ? 'recommendation-impossible' : 'recommendation-ok')
+    }
+    case 'POST builds': {
+      const blank = { ...read('build-basic'), code: `pick${Date.now().toString(36)}`.slice(0, 12), revision: 0 }
+      const build = putItems({ ...blank, variant: null, conditions: null, budget: null, performance: null, items: [] }, 'CPU', [])
+      builds.set(build.code, build)
+      return build
+    }
+    case 'GET builds/:code':
+      return getBuild(code)
+    case 'PUT builds/:code/items':
+      builds.set(code, putItems(getBuild(code), kind, (await json(req)).items))
+      return getBuild(code)
+    case 'POST builds/:code/explanation':
+      return read('explanation')
+    case 'POST builds/:code/share':
+      return { code: 's3Rk8TnV5b' }
+    case 'GET parts': {
+      const wanted = url.searchParams.get('kind')
+      const others = url.searchParams.has('build')
+        ? getBuild(url.searchParams.get('build')).items.filter((item) => item.kind !== wanted)
+        : []
+      const parts = read('parts').filter((part) => part.kind === wanted && (part.amount || url.searchParams.has('owned')))
+      return {
+        parts: parts
+          .sort((a, b) => a.amount - b.amount)
+          .map(({ amount, coolerType, ...part }) => ({ ...part, price: amount && priceOf(amount), verdictInBuild: verdictOf([...others, part]) })),
+      }
+    }
+  }
+}
+
+export default {
+  name: 'mock-api',
+  apply: 'serve',
+  configureServer(server) {
+    server.middlewares.use('/api', async (req, res) => {
+      const body = await answer(req.method, new URL(req.url, 'http://mock'), req)
+      res.statusCode = body ? 200 : 404
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify(body ?? { error: 'NOT_FOUND' }))
+    })
+  },
+}

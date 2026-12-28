@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { json } from 'node:stream/consumers'
 
 // shortcut: 백엔드가 생길 때까지 npm run dev에서만 가짜로 답한다. 생기면 mocks/를 지우고 vite.config.js에 server.proxy를 넣는다.
 const read = (name) => JSON.parse(readFileSync(new URL(`./${name}.json`, import.meta.url)))
-const BASIC = 'k7Qm2XwP9a'
-const builds = new Map()
+const files = readdirSync(new URL('.', import.meta.url)).filter((name) => name.startsWith('build-'))
+const samples = new Map(files.map((name) => [read(name.slice(0, -5)).code, name.slice(0, -5)]))
+const builds = new Map() // 부품을 바꾼 견적
 
 const priceOf = (amount) => ({ amount, date: '2026-12-24', stale: false, trend: 'NORMAL', soldOut: false })
 
@@ -64,9 +65,19 @@ function purchase({ items, total, verdict, issues }, route) {
   return { route, partsTotal: total, fee: Math.round(total * 0.03), feeBasis: '판매액의 3%', malls }
 }
 
+function recommend({ purpose, budget, game }) {
+  const only = purpose === 'VIDEO' ? 'build-video' : game?.gameGroup === 'LIGHT' && 'build-light-game'
+  if (budget !== null && budget < 1100000) return read('recommendation-impossible')
+  if (only) {
+    const { code, total } = read(only)
+    return { result: 'OK', options: [{ variant: 'ENOUGH', code, total, diffFromBudget: budget && total - budget, upgrade: null }], minimumBudget: null }
+  }
+  return read(budget !== null && budget < 2803000 ? 'recommendation-low-budget' : 'recommendation-ok')
+}
+
 function getBuild(code) {
   if (code === 'checked' && !builds.has(code)) return checkedBuild()
-  return builds.get(code) ?? { ...read('build-basic'), code }
+  return builds.get(code) ?? { ...read(samples.get(code) ?? 'build-basic'), code }
 }
 
 function putItems(build, kind, sent) {
@@ -87,6 +98,7 @@ function putItems(build, kind, sent) {
     issues: judge(items),
     verdict: verdictOf(items),
     explanation: null,
+    otherBrand: null,
     purchase: { open: false, reason: missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED', missing, unchecked: [] },
   }
 }
@@ -97,9 +109,9 @@ async function answer(method, url, req) {
   if (code === 'none') return
   switch (route) {
     case 'POST recommendations': {
-      const { budget } = await json(req)
-      builds.delete(BASIC)
-      return read(budget !== null && budget < 1100000 ? 'recommendation-impossible' : 'recommendation-ok')
+      const recommendation = recommend(await json(req))
+      for (const { code: made } of recommendation.options) builds.delete(made)
+      return recommendation
     }
     case 'POST builds': {
       const blank = { ...read('build-basic'), code: `pick${Date.now().toString(36)}`.slice(0, 12), revision: 0 }
@@ -113,9 +125,9 @@ async function answer(method, url, req) {
       builds.set(code, putItems(getBuild(code), kind, (await json(req)).items))
       return getBuild(code)
     case 'POST builds/:code/explanation':
-      return read('explanation')
+      return code === 'k7Qm2XwP9a' ? read('explanation') : { revision: 1, body: '예시 설명이에요. 서버가 생기면 견적에 맞는 설명이 나와요.', factOk: true }
     case 'POST builds/:code/share':
-      return { code: 's3Rk8TnV5b' }
+      return { code: 'p2Gs6NhW8v' }
     case 'POST builds/:code/purchases':
       return purchase(getBuild(code), (await json(req)).route)
     case 'GET parts': {

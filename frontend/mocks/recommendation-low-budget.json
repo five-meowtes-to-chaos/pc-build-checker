@@ -1,0 +1,20 @@
+{
+  "result": "OK",
+  "options": [
+    {
+      "variant": "IN_BUDGET",
+      "code": "r4Tn8YbK2c",
+      "total": 1867000,
+      "diffFromBudget": -133000,
+      "upgrade": null
+    },
+    {
+      "variant": "MEET_GOAL",
+      "code": "h6Vd3JqL7e",
+      "total": 2803000,
+      "diffFromBudget": 803000,
+      "upgrade": null
+    }
+  ],
+  "minimumBudget": null
+}

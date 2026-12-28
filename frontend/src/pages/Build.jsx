@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { AI_TASKS, GAME_GROUPS, PURPOSES, UHD, VIDEO_WORKS } from '../options.js'
 import { difference, Issues, KINDS, MissingParts, Pill, PriceNotes, PURCHASE_CLOSED, won } from '../parts.jsx'
+import { request } from '../request.js'
 import './Build.css'
 
 const LEVELS = { GOOD: '쾌적', OK: '가능', HARD: '버거움' }
+const VARIANTS = { IN_BUDGET: '예산 안 최선', MEET_GOAL: '목표 맞춤' }
+const BRANDS = { NVIDIA: '엔비디아', AMD: 'AMD' }
+const REQUIREMENTS = { RAM: '램', VRAM: '그래픽카드 메모리', DECODER: '10비트 4:2:2 영상 재생' }
 
 const labelOf = (options, value) => options.find(([key]) => key === value)?.[1]
 const resolutionOf = (value) => (value === 'UHD' ? UHD[1] : value)
@@ -84,8 +88,48 @@ function Performance({ performance }) {
           {year && ` · ${year}년 ${month}월 ${day}일 측정`}
         </p>
       )}
+      {performance.requirements && (
+        <ul className="build-requirements">
+          {performance.requirements.map(({ name, needed, actual, unit: size, ok }) => (
+            <li key={name}>
+              <span className={`pill ${ok ? 'pill-pass' : 'pill-warn'}`}>{ok ? '충분' : '부족'}</span> {REQUIREMENTS[name]}
+              {needed != null && ` ${actual}${size} (필요 ${needed}${size})`}
+            </li>
+          ))}
+        </ul>
+      )}
       {performance.notice && <p>{performance.notice}</p>}
     </section>
+  )
+}
+
+// 예산이 모자랄 때 함께 나온 두 안 (05 P25, 06 E7)
+function Variants({ build }) {
+  const [sibling, setSibling] = useState()
+
+  useEffect(() => {
+    const controller = new AbortController()
+    request(`/builds/${build.siblingCode}`, { signal: controller.signal })
+      .then(setSibling)
+      .catch((error) => controller.signal.aborted || console.error(error))
+    return () => controller.abort()
+  }, [build.siblingCode])
+
+  if (!sibling) return null
+  const plans = [build, sibling].sort((a, b) => a.variant.localeCompare(b.variant)) // IN_BUDGET, MEET_GOAL 순서
+  return (
+    <nav className="build-variants" aria-label="두 가지 견적">
+      {plans.map(({ code, variant, total, budget, performance }) => (
+        <Link key={code} to={`/builds/${code}`} aria-current={code === build.code ? 'page' : undefined}>
+          <strong>{VARIANTS[variant]}</strong>
+          <span>{won(total)}</span>
+          <small>
+            {budget != null && total !== budget && `예산보다 ${difference(total - budget, '많아요', '적어요')}`}
+            {performance?.level && ` · ${LEVELS[performance.level]}`}
+          </small>
+        </Link>
+      ))}
+    </nav>
   )
 }
 
@@ -170,7 +214,7 @@ function BuildView({ code }) {
       </main>
     )
 
-  const { conditions, budget, total, issues, performance, purchase } = build
+  const { conditions, budget, total, issues, otherBrand, performance, purchase } = build
   const pickUrl = `/pick?build=${code}`
   const isIncomplete = purchase.reason === 'INCOMPLETE'
   // 서버는 확인 전에도 판정을 주지만, 화면은 간섭 확인을 누르기 전이면 "확인 전"으로 둔다 (05 3-1, P2)
@@ -181,6 +225,18 @@ function BuildView({ code }) {
       <Link to="/">홈으로</Link>
       <h1 className="build-title">{build.name ?? '내 견적'}</h1>
       {conditions && <p className="build-sub">{describe(conditions)}</p>}
+      {build.siblingCode && <Variants build={build} />}
+      {otherBrand && (
+        <p className="build-brand">
+          <Link className="button" to={`/builds/${otherBrand.code}`}>
+            {BRANDS[otherBrand.brand]}로 보기
+          </Link>
+          <span className="build-sub">
+            총액 {won(otherBrand.total)}
+            {otherBrand.level && `, ${LEVELS[otherBrand.level]}`}
+          </span>
+        </p>
+      )}
       {!isIncomplete && <Explanation build={build} />}
 
       <div className="build-columns">
@@ -205,20 +261,13 @@ function BuildView({ code }) {
         <div className="build-side">
           {(isUnchecked || build.verdict) && (
             <section>
-              <h2>판정</h2>
+              <h2>{isIncomplete ? '고른 부품끼리 판정' : '판정'}</h2>
               {isUnchecked ? <span className="pill">확인 전</span> : <Pill verdict={build.verdict} />}
               <Issues issues={issues} />
             </section>
           )}
 
-          {conditions?.game?.gameGroup === 'LIGHT' ? (
-            <section>
-              <h2>예상 성능</h2>
-              <p>가벼운 게임은 입문 등급으로 맞춰요</p>
-            </section>
-          ) : (
-            performance && <Performance performance={performance} />
-          )}
+          {performance && <Performance performance={performance} />}
 
           <div className="build-actions">
             {isIncomplete ? (
@@ -255,7 +304,7 @@ function BuildView({ code }) {
   )
 }
 
-// shortcut: 두 안 나란히, 업그레이드 후보, 가격 1년 차트는 가짜 응답이 오면 더한다
+// shortcut: 업그레이드 후보는 가짜 응답이 오면, 가격 1년 차트는 그다음에 더한다
 export default function Build() {
   const { code } = useParams()
   return <BuildView key={code} code={code} />

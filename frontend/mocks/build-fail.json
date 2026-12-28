@@ -1,0 +1,236 @@
+{
+  "code": "n7Hw2CvT9q",
+  "name": null,
+  "revision": 2,
+  "readOnly": false,
+  "variant": "ENOUGH",
+  "siblingCode": null,
+  "otherBrand": null,
+  "conditions": {
+    "purpose": "GAME",
+    "game": {
+      "gameGroup": "AAA",
+      "resolution": "QHD",
+      "targetFps": 60,
+      "rayTracing": false
+    }
+  },
+  "budget": 3000000,
+  "total": 2833000,
+  "items": [
+    {
+      "kind": "CPU",
+      "partId": 2,
+      "name": "AMD 라이젠5 9600X 멀티팩",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 258000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "BOARD",
+      "partId": 11,
+      "name": "MSI PRO B650M-B",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 102000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "RAM",
+      "partId": 21,
+      "name": "Apacer DDR5-6000 CL38 NOX BLACK 32GB(16Gx2)",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 712000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "STORAGE",
+      "partId": 27,
+      "name": "ESSENCORE KLEVV CRAS C910G 1TB",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 210000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "PSU",
+      "partId": 34,
+      "name": "MSI MAG A650GLS 80PLUS골드 풀모듈러 ATX3.1",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 80000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "COOLER",
+      "partId": 41,
+      "name": "DEEPCOOL AG400 G2 블랙",
+      "coolerType": "AIR",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 21000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "CASE",
+      "partId": 47,
+      "name": "darkFlash DMO21 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 20000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "GPU",
+      "partId": 181,
+      "name": "MSI 지포스 RTX 5070 게이밍 트리오 OC D7 12GB 트라이프로져4",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 1430000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    }
+  ],
+  "verdict": "FAIL",
+  "issues": [
+    {
+      "check": "GPU_LENGTH",
+      "verdict": "FAIL",
+      "step": "GPU",
+      "kinds": [
+        "GPU",
+        "CASE"
+      ],
+      "actual": 338,
+      "limit": 300,
+      "over": 38,
+      "unit": "mm",
+      "message": "그래픽카드가 케이스보다 38mm 길어요",
+      "fixes": [
+        {
+          "kind": "GPU",
+          "partId": 161,
+          "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB",
+          "priceDiff": -30000,
+          "verdictAfter": "PASS"
+        },
+        {
+          "kind": "CASE",
+          "partId": 54,
+          "name": "darkFlash DRX90 AERO MESH RGB 블랙",
+          "priceDiff": 34000,
+          "verdictAfter": "PASS"
+        },
+        {
+          "kind": "CASE",
+          "partId": 53,
+          "name": "DAVEN D7 Mesh 세븐팬 블랙",
+          "priceDiff": 28000,
+          "verdictAfter": "WARN"
+        }
+      ]
+    },
+    {
+      "check": "GPU_HEIGHT",
+      "verdict": "WARN",
+      "step": "SIDE_PANEL",
+      "kinds": [
+        "GPU",
+        "CASE"
+      ],
+      "actual": 175,
+      "limit": 160,
+      "over": 15,
+      "unit": "mm",
+      "message": "전원 케이블이 옆판에 눌릴 수 있어요. 케이블 자리까지 15mm 모자라요",
+      "fixes": [
+        {
+          "kind": "GPU",
+          "partId": 161,
+          "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB",
+          "priceDiff": -30000,
+          "verdictAfter": "PASS"
+        },
+        {
+          "kind": "CASE",
+          "partId": 54,
+          "name": "darkFlash DRX90 AERO MESH RGB 블랙",
+          "priceDiff": 34000,
+          "verdictAfter": "PASS"
+        }
+      ]
+    }
+  ],
+  "performance": {
+    "purpose": "GAME",
+    "level": "GOOD",
+    "target": 60,
+    "value": 72,
+    "unit": "fps",
+    "gpuFps": 72,
+    "cpuFps": 125,
+    "bottleneck": "GPU",
+    "estimated": true,
+    "settings": "울트라, 프레임 생성 끔",
+    "measuredOn": "2026-01-01",
+    "notice": null
+  },
+  "upgrade": null,
+  "explanation": null,
+  "purchase": {
+    "open": false,
+    "reason": "FAIL",
+    "missing": [],
+    "unchecked": []
+  },
+  "shared": null
+}

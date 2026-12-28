@@ -5,6 +5,12 @@
   "readOnly": false,
   "variant": "ENOUGH",
   "siblingCode": null,
+  "otherBrand": {
+    "brand": "AMD",
+    "code": "m3Fq8ZsE1u",
+    "total": 2840000,
+    "level": "GOOD"
+  },
   "conditions": {
     "purpose": "GAME",
     "game": {
@@ -96,6 +102,7 @@
       "kind": "COOLER",
       "partId": 41,
       "name": "DEEPCOOL AG400 G2 블랙",
+      "coolerType": "AIR",
       "quantity": 1,
       "owned": false,
       "assumed": false,

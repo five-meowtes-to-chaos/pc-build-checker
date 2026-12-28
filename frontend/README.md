@@ -21,6 +21,17 @@ npm run build   # 배포할 파일이 dist/에 생김
 | S8 공유 링크 보기 | `/share/:code` | `Share.jsx` |
 | S9 AI 정확도 | `/accuracy` | `Accuracy.jsx` |
 
-- `npm run dev`에서는 `/api`가 `mocks/`의 가짜 응답으로 답합니다. 예산이 110만 원보다 적으면 "만들 수 없음", 견적 주소가 `/builds/none`이면 "없는 견적", `/builds/checked`이면 구매가 열린 견적이 나옵니다. 고른 부품은 서버를 끄면 사라집니다.
+- `npm run dev`에서는 `/api`가 `mocks/`의 가짜 응답으로 답합니다. 고른 부품은 서버를 끄면 사라집니다. S2에서 예산이 110만 원보다 적으면 "만들 수 없음", 280만 3천 원보다 적으면 두 안이 나옵니다.
+
+| 볼 견적 | 주소 |
+|---|---|
+| 기본 / 다른 브랜드 | `/builds/k7Qm2XwP9a` / `/builds/m3Fq8ZsE1u` |
+| 예산 안 최선 / 목표 맞춤 | `/builds/r4Tn8YbK2c` / `/builds/h6Vd3JqL7e` |
+| 불가 | `/builds/n7Hw2CvT9q` |
+| 덜 고름 | `/builds/f3Xb7KtP5z` |
+| 품절 | `/builds/w9Zc5MfR3x` |
+| 가벼운 게임 / 영상 편집 | `/builds/c8Rj4DyS6n` / `/builds/t5Lk9QxB4m` |
+| 공유용 | `/share/p2Gs6NhW8v` |
+| 구매가 열림 / 없는 견적 | `/builds/checked` / `/builds/none` |
 - 화면을 만들 때는 자기 파일의 `BlankPage`를 지우고 내용을 넣습니다.
 - 배포할 때는 없는 파일 주소를 모두 `index.html`로 보내야 `/share/...` 같은 주소를 바로 열 수 있습니다.

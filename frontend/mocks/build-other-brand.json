@@ -1,0 +1,173 @@
+{
+  "code": "m3Fq8ZsE1u",
+  "name": null,
+  "revision": 1,
+  "readOnly": false,
+  "variant": "ENOUGH",
+  "siblingCode": null,
+  "otherBrand": {
+    "brand": "NVIDIA",
+    "code": "k7Qm2XwP9a",
+    "total": 2803000,
+    "level": "GOOD"
+  },
+  "conditions": {
+    "purpose": "GAME",
+    "game": {
+      "gameGroup": "AAA",
+      "resolution": "QHD",
+      "targetFps": 60,
+      "rayTracing": false
+    }
+  },
+  "budget": 3000000,
+  "total": 2840000,
+  "items": [
+    {
+      "kind": "CPU",
+      "partId": 2,
+      "name": "AMD 라이젠5 9600X 멀티팩",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 258000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "BOARD",
+      "partId": 11,
+      "name": "MSI PRO B650M-B",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 102000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "RAM",
+      "partId": 21,
+      "name": "Apacer DDR5-6000 CL38 NOX BLACK 32GB(16Gx2)",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 712000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "STORAGE",
+      "partId": 27,
+      "name": "ESSENCORE KLEVV CRAS C910G 1TB",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 210000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "PSU",
+      "partId": 35,
+      "name": "AONE 시그니처 750W 80PLUS골드 풀모듈러 ATX3.1 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 81000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "COOLER",
+      "partId": 41,
+      "name": "DEEPCOOL AG400 G2 블랙",
+      "coolerType": "AIR",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 21000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "CASE",
+      "partId": 51,
+      "name": "잘만 N6 백사십 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 36000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "GPU",
+      "partId": 261,
+      "name": "ASRock 라데온 RX 9070 Challenger D6 16GB 대원씨티에스",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 1420000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    }
+  ],
+  "verdict": "PASS",
+  "issues": [],
+  "performance": {
+    "purpose": "GAME",
+    "level": "GOOD",
+    "target": 60,
+    "value": 85,
+    "unit": "fps",
+    "gpuFps": 85,
+    "cpuFps": 125,
+    "bottleneck": "GPU",
+    "estimated": true,
+    "settings": "울트라, 프레임 생성 끔",
+    "measuredOn": "2026-01-01",
+    "notice": null
+  },
+  "upgrade": null,
+  "explanation": null,
+  "purchase": {
+    "open": false,
+    "reason": "NOT_CHECKED",
+    "missing": [],
+    "unchecked": []
+  },
+  "shared": null
+}

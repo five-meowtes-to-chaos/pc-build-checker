@@ -1,0 +1,37 @@
+package com.fivemeowtes.pcbuild.builds.infrastructure.adapter;
+
+import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Component;
+
+import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
+import com.fivemeowtes.pcbuild.builds.domain.model.ItemPrice;
+import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
+import com.fivemeowtes.pcbuild.parts.application.usecase.PartQueryUseCase;
+import com.fivemeowtes.pcbuild.parts.application.usecase.PartView;
+import com.fivemeowtes.pcbuild.parts.application.usecase.PartView.PriceView;
+
+/** 부품 컨텍스트의 말을 견적의 말로 바꾼다. */
+@Component
+class PartAdapter implements PartPort {
+
+	private final PartQueryUseCase parts;
+
+	PartAdapter(PartQueryUseCase parts) {
+		this.parts = parts;
+	}
+
+	@Override
+	public Map<Long, ListedPart> findParts(Collection<Long> partIds) {
+		return parts.findPartsByIds(partIds).stream().collect(Collectors.toMap(PartView::partId, PartAdapter::toListed));
+	}
+
+	private static ListedPart toListed(PartView part) {
+		PriceView price = part.price();
+		return new ListedPart(part.partId(), part.kind(), part.name(), part.sellable(), price == null ? null
+				: new ItemPrice(price.amount(), price.date(), price.stale(), price.trend(), price.soldOut()), part.spec());
+	}
+
+}

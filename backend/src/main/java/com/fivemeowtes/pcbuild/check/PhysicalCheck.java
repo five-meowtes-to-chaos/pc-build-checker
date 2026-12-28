@@ -22,7 +22,7 @@ import com.fivemeowtes.pcbuild.check.PhysicalParts.Ram;
  */
 public final class PhysicalCheck {
 
-    /** 여유가 이것보다 작으면 주의 (01 5-1 "여유 5mm 미만"). */
+    /** 여유가 이것보다 작으면 주의 (01 5-1 "여유 5mm 미만"). 차이는 0.1mm로 반올림해서 비교한다 (소수 오차로 5.0이 4.999…가 되지 않게). */
     static final double WARN_MARGIN_MM = 5.0;
     /** 그래픽카드 전원 케이블 자리 (16핀·8핀 같음, 01 0-2·5-1 v2.38). */
     static final double GPU_CABLE_MM = 35.0;
@@ -87,10 +87,11 @@ public final class PhysicalCheck {
         }
         if (gpu.lengthMm() == null || c.gpuMaxMm() == null) {
             out.add(missing("GPU_LENGTH", "GPU", List.of("GPU", "CASE"),
-                    gpu.lengthMm() == null ? "그래픽카드" : "케이스", "그래픽카드 길이"));
+                    gpu.lengthMm() == null ? "그래픽카드" : "케이스", "그래픽카드 길이",
+                    gpu.lengthMm(), c.gpuMaxMm()));
             return;
         }
-        double over = gpu.lengthMm() - c.gpuMaxMm();
+        double over = round1(gpu.lengthMm() - c.gpuMaxMm());
         if (gpu.assumed() && gpu.legacy()) {
             // 구형 그래픽카드를 두고 케이스만 바꿀 때: 가장 긴 제품도 여유 5mm 이상이면 통과, 아니면 불가 대신 주의 (01 5-1 v2.38)
             if (-over < WARN_MARGIN_MM) {
@@ -118,12 +119,13 @@ public final class PhysicalCheck {
         }
         if (gpu.heightMm() == null || c.coolerMaxMm() == null) {
             out.add(missing("GPU_HEIGHT", "SIDE_PANEL", List.of("GPU", "CASE"),
-                    gpu.heightMm() == null ? "그래픽카드" : "케이스", "전원 케이블 자리"));
+                    gpu.heightMm() == null ? "그래픽카드" : "케이스", "전원 케이블 자리",
+                    gpu.heightMm() == null ? null : gpu.heightMm() + GPU_CABLE_MM, c.coolerMaxMm()));
             return;
         }
         // 그래픽카드 높이 + 케이블 35mm > 케이스 쿨러 최대 높이면 주의. 주의까지만 (01 5-1 v1.11)
         double need = gpu.heightMm() + GPU_CABLE_MM;
-        double over = need - c.coolerMaxMm();
+        double over = round1(need - c.coolerMaxMm());
         if (over > 0) {
             out.add(issue("GPU_HEIGHT", Verdict.WARN, "SIDE_PANEL", List.of("GPU", "CASE"), need, c.coolerMaxMm(),
                     "전원 케이블이 옆판에 눌릴 수 있어요. 케이블 자리까지 " + mm(over) + " 모자라요")); // API 3-5 예시 문구
@@ -135,14 +137,15 @@ public final class PhysicalCheck {
             return;
         }
         Integer slots = c.slotCount() != null ? c.slotCount() : customSlots(c.maxBoard());
+        int pos = board != null && board.x16SlotPos() != null ? board.x16SlotPos() : DEFAULT_X16_SLOT;
         if (gpu.thickMm() == null || slots == null) {
             out.add(missing("GPU_THICKNESS", "GPU", List.of("GPU", "CASE"),
-                    gpu.thickMm() == null ? "그래픽카드" : "케이스", "그래픽카드 아래쪽 여유"));
+                    gpu.thickMm() == null ? "그래픽카드" : "케이스", "그래픽카드 아래쪽 여유",
+                    gpu.thickMm(), slots == null ? null : round1((slots - pos + 1) * SLOT_PITCH_MM)));
             return;
         }
-        int pos = board != null && board.x16SlotPos() != null ? board.x16SlotPos() : DEFAULT_X16_SLOT;
         // 남는 자리 = (슬롯 수 − 그래픽카드 슬롯 위치 + 1) × 20.3 − 두께. 5mm 미만이면 주의, 불가는 없음 (01 5-1 v2.38)
-        double room = (slots - pos + 1) * SLOT_PITCH_MM - gpu.thickMm();
+        double room = round1((slots - pos + 1) * SLOT_PITCH_MM - gpu.thickMm());
         if (room < WARN_MARGIN_MM) {
             double limit = (slots - pos + 1) * SLOT_PITCH_MM;
             out.add(issue("GPU_THICKNESS", Verdict.WARN, "GPU", List.of("GPU", "CASE"), gpu.thickMm(), round1(limit),
@@ -165,15 +168,14 @@ public final class PhysicalCheck {
                     null, null, null, null, "앞면 장착은 아직 확인할 수 없어요"));
             return;
         }
-        if (cooler.radiatorMm() == null) {
-            out.add(missing("RADIATOR_MOUNT", "RADIATOR", kinds, "라디에이터", "케이스 윗면 장착"));
-            return;
-        }
         if (c.radTopMaxMm() == null) {
-            // 윗면에 들어가는 크기가 확인되지 않은 케이스는 불가 (01 5-1 v2.31)
+            // 윗면에 들어가는 크기가 확인되지 않은 케이스는 라디에이터 크기와 상관없이 불가 (01 5-1 v2.31)
             out.add(new CheckIssue("RADIATOR_MOUNT", null, Verdict.FAIL, "RADIATOR", kinds,
-                    cooler.radiatorMm().doubleValue(), null, null, "mm",
+                    cooler.radiatorMm() == null ? null : cooler.radiatorMm().doubleValue(), null, null, "mm",
                     "이 케이스는 윗면에 라디에이터를 달 수 있는지 확인되지 않았어요")); // [제안]
+        } else if (cooler.radiatorMm() == null) {
+            out.add(missing("RADIATOR_MOUNT", "RADIATOR", kinds, "라디에이터", "케이스 윗면 장착",
+                    null, c.radTopMaxMm().doubleValue()));
         } else if (cooler.radiatorMm() > c.radTopMaxMm()) {
             out.add(new CheckIssue("RADIATOR_MOUNT", null, Verdict.FAIL, "RADIATOR", kinds,
                     cooler.radiatorMm().doubleValue(), c.radTopMaxMm().doubleValue(),
@@ -188,10 +190,11 @@ public final class PhysicalCheck {
         }
         if (cooler.heightMm() == null || c.coolerMaxMm() == null) {
             out.add(missing("COOLER_HEIGHT", "SIDE_PANEL", List.of("COOLER", "CASE"),
-                    cooler.heightMm() == null ? "쿨러" : "케이스", "쿨러 높이"));
+                    cooler.heightMm() == null ? "쿨러" : "케이스", "쿨러 높이",
+                    cooler.heightMm(), c.coolerMaxMm()));
             return;
         }
-        double over = cooler.heightMm() - c.coolerMaxMm();
+        double over = round1(cooler.heightMm() - c.coolerMaxMm());
         // step은 옆판을 닫을 때 걸리므로 SIDE_PANEL [제안]
         if (over > 0) {
             out.add(issue("COOLER_HEIGHT", Verdict.FAIL, "SIDE_PANEL", List.of("COOLER", "CASE"), cooler.heightMm(),
@@ -214,12 +217,12 @@ public final class PhysicalCheck {
             return;
         }
         if (cooler.widthMm() == null) {
-            out.add(missing("COOLER_GPU", "GPU", kinds, "쿨러", "쿨러와 그래픽카드 사이"));
+            out.add(missing("COOLER_GPU", "GPU", kinds, "쿨러", "쿨러와 그래픽카드 사이", null, null));
             return;
         }
         double dist = board != null && board.cpuToX16Mm() != null ? board.cpuToX16Mm() : DEFAULT_CPU_TO_X16_MM;
         // 여유 = CPU에서 슬롯까지 거리 − 쿨러 폭 ÷ 2 − 뒤판 5mm. 5mm 미만이면 주의, 불가는 없음 (01 5-1 v2.38)
-        double margin = dist - cooler.widthMm() / 2 - GPU_BACKPLATE_MM;
+        double margin = round1(dist - cooler.widthMm() / 2 - GPU_BACKPLATE_MM);
         if (margin < WARN_MARGIN_MM) {
             out.add(issue("COOLER_GPU", Verdict.WARN, "GPU", kinds, round1(cooler.widthMm() / 2 + GPU_BACKPLATE_MM),
                     dist, margin < 0
@@ -251,10 +254,11 @@ public final class PhysicalCheck {
         }
         if (psu.lengthMm() == null || c.psuMaxMm() == null) {
             out.add(missing("PSU_LENGTH", "PSU", List.of("PSU", "CASE"),
-                    psu.lengthMm() == null ? "파워" : "케이스", "파워 길이"));
+                    psu.lengthMm() == null ? "파워" : "케이스", "파워 길이",
+                    psu.lengthMm(), c.psuMaxMm()));
             return;
         }
-        double over = psu.lengthMm() - c.psuMaxMm();
+        double over = round1(psu.lengthMm() - c.psuMaxMm());
         if (over > 0) {
             out.add(issue("PSU_LENGTH", Verdict.FAIL, "PSU", List.of("PSU", "CASE"), psu.lengthMm(), c.psuMaxMm(),
                     "파워가 케이스 자리보다 " + mm(over) + " 길어요")); // [제안]
@@ -281,9 +285,10 @@ public final class PhysicalCheck {
         return new CheckIssue(check, null, v, step, kinds, actual, limit, round1(actual - limit), "mm", message);
     }
 
-    /** 값이 없어 검사를 못 함 → 통과가 아니라 주의 (05 P9, API 2절 DATA_MISSING). 문구는 3-3 예시 꼴 [제안]. */
-    private static CheckIssue missing(String about, String step, List<String> kinds, String part, String what) {
-        return new CheckIssue("DATA_MISSING", about, Verdict.WARN, step, kinds, null, null, null, null,
+    /** 값이 없어 검사를 못 함 → 통과가 아니라 주의 (05 P9, API 2절 DATA_MISSING). 아는 쪽 값은 남기고 over는 null. 문구는 3-3 예시 꼴 [제안]. */
+    private static CheckIssue missing(String about, String step, List<String> kinds, String part, String what,
+                                      Double actual, Double limit) {
+        return new CheckIssue("DATA_MISSING", about, Verdict.WARN, step, kinds, actual, limit, null, "mm",
                 part + " 치수를 몰라 " + what + objectParticle(what) + " 확인하지 못했어요");
     }
 

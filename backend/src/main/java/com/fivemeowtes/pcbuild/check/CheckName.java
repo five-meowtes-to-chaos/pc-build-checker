@@ -1,0 +1,10 @@
+package com.fivemeowtes.pcbuild.check;
+
+/** API 초안 3-5 검사 이름 표 */
+public enum CheckName {
+	SOCKET, RAM_TYPE, BOARD_SIZE,
+	PSU_POWER, PSU_RECOMMENDED,
+	COOLER_POWER,
+	BALANCE_RAM, BALANCE_STORAGE, BALANCE_PSU, BALANCE_BOARD, BALANCE_CASE,
+	DATA_MISSING
+}

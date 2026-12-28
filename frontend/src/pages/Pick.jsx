@@ -13,7 +13,7 @@ const CASE_SIZES = [
   ['psuMaxMm', '파워 최대 길이', 100, 400],
 ]
 
-function CustomCase({ hasLiquidCooler, disabled, onPick }) {
+export function CustomCase({ hasLiquidCooler, disabled, onPick }) {
   const [errors, setErrors] = useState({})
 
   function submit(event) {

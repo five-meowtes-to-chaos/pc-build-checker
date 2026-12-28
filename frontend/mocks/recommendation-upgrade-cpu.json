@@ -1,0 +1,82 @@
+{
+  "result": "OK",
+  "options": [
+    {
+      "variant": "ENOUGH",
+      "code": "u6Pf4HyQ8n",
+      "total": 1105000,
+      "diffFromBudget": null,
+      "upgrade": {
+        "keep": [
+          "STORAGE",
+          "PSU",
+          "COOLER",
+          "GPU"
+        ],
+        "replace": [
+          {
+            "kind": "CPU",
+            "ownedName": "인텔 코어i5-9400F",
+            "reason": "PERFORMANCE",
+            "message": "목표 144프레임에 모자라요",
+            "partId": 2,
+            "name": "AMD 라이젠5 9600X 멀티팩",
+            "amount": 258000,
+            "alternatives": []
+          },
+          {
+            "kind": "BOARD",
+            "ownedName": "ROG STRIX B360-I GAMING",
+            "reason": "COMPATIBILITY",
+            "message": "새 CPU와 소켓이 달라 같이 바꿔야 해요",
+            "partId": 11,
+            "name": "MSI PRO B650M-B",
+            "amount": 102000,
+            "alternatives": []
+          },
+          {
+            "kind": "RAM",
+            "ownedName": "16.0GB",
+            "reason": "COMPATIBILITY",
+            "message": "새 메인보드에는 DDR5 램만 맞아요",
+            "partId": 21,
+            "name": "Apacer DDR5-6000 CL38 NOX BLACK 32GB(16Gx2)",
+            "amount": 712000,
+            "alternatives": []
+          },
+          {
+            "kind": "CASE",
+            "ownedName": "내 케이스",
+            "reason": "COMPATIBILITY",
+            "message": "새 메인보드가 지금 케이스보다 커요",
+            "partId": 49,
+            "name": "DAVEN 아쿠아 마린보이 블랙",
+            "amount": 33000,
+            "alternatives": [
+              {
+                "partId": 47,
+                "name": "darkFlash DMO21 블랙",
+                "amount": 20000,
+                "priceDiff": -13000,
+                "verdictAfter": "WARN",
+                "message": "제품에 따라 안 들어갈 수 있어요. 그래픽카드 길이를 확인하세요"
+              },
+              {
+                "partId": 48,
+                "name": "3RSYS R120 블랙",
+                "amount": 29000,
+                "priceDiff": -4000,
+                "verdictAfter": "WARN",
+                "message": "제품에 따라 안 들어갈 수 있어요. 그래픽카드 길이를 확인하세요"
+              }
+            ]
+          }
+        ],
+        "unknown": [
+          "COOLER"
+        ]
+      }
+    }
+  ],
+  "minimumBudget": null
+}

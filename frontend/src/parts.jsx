@@ -97,7 +97,7 @@ export function describe({ purpose, game, video, localAi }) {
 }
 
 // pickUrl이 없으면 읽기 전용
-export function Item({ item, pickUrl }) {
+export function Item({ item, pickUrl, children }) {
   const { price, substitute } = item
   return (
     <li className="build-item">
@@ -128,6 +128,7 @@ export function Item({ item, pickUrl }) {
         {price ? won(price.amount) : '가진 부품'}
         {price && <PriceNotes price={price} />}
       </div>
+      {children}
     </li>
   )
 }

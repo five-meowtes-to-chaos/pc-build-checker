@@ -1,0 +1,36 @@
+# PR을 올린 사람의 백업 담당 한 명을 리뷰어로 지정한다. 강제가 아니라서 다른 사람이 승인해도 합칠 수 있다.
+name: 리뷰어 지정
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  assign:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          URL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/requested_reviewers
+        run: |
+          case "${AUTHOR,,}" in
+            fg-kaki)   reviewer=skinopero ;;  # 우석민 → 이서연
+            skinopero) reviewer=hhy0123 ;;    # 이서연 → 황하윤
+            hhy0123)   reviewer=Choyeonik ;;  # 황하윤 → 조연익
+            choyeonik) reviewer=Lezo-Jong ;;  # 조연익 → 이종민
+            lezo-jong) reviewer=FG-Kaki ;;    # 이종민 → 우석민
+            *) echo "표에 없는 사람이라 지정하지 않음: $AUTHOR"; exit 0 ;;
+          esac
+          count=$(gh api "$URL" --jq '.users | length')
+          if [ "$count" -gt 0 ]; then
+            echo "이미 정한 리뷰어가 있어 그대로 둠"
+            exit 0
+          fi
+          gh api --silent -X POST "$URL" -f "reviewers[]=$reviewer"
+          echo "리뷰어 지정: $reviewer"

@@ -13,3 +13,6 @@ spring:
     hibernate:
       # 표는 db/migration의 SQL로만 만든다. 클래스와 표가 다르면 서버가 켜지지 않는다
       ddl-auto: validate
+prices:
+  # 수집 파일이 든 폴더. 비우면 가격을 넣지 않는다
+  dir: ${PRICES_DIR:}

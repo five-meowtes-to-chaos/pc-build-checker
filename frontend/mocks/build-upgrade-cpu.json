@@ -1,0 +1,224 @@
+{
+  "code": "u6Pf4HyQ8n",
+  "name": null,
+  "revision": 1,
+  "readOnly": false,
+  "variant": "ENOUGH",
+  "siblingCode": null,
+  "otherBrand": null,
+  "conditions": {
+    "purpose": "GAME",
+    "game": {
+      "gameGroup": "BATTLE_ROYALE",
+      "resolution": "QHD",
+      "targetFps": 144,
+      "rayTracing": false
+    }
+  },
+  "budget": null,
+  "total": 1105000,
+  "items": [
+    {
+      "kind": "CPU",
+      "partId": 2,
+      "name": "AMD 라이젠5 9600X 멀티팩",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 258000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "BOARD",
+      "partId": 11,
+      "name": "MSI PRO B650M-B",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 102000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "RAM",
+      "partId": 21,
+      "name": "Apacer DDR5-6000 CL38 NOX BLACK 32GB(16Gx2)",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 712000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "STORAGE",
+      "partId": null,
+      "name": null,
+      "customName": "쓰던 저장장치",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "PSU",
+      "partId": 34,
+      "name": "MSI MAG A650GLS 80PLUS골드 풀모듈러 ATX3.1",
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "COOLER",
+      "partId": null,
+      "name": null,
+      "unknown": true,
+      "coolerType": null,
+      "quantity": 1,
+      "owned": true,
+      "assumed": false,
+      "price": null
+    },
+    {
+      "kind": "CASE",
+      "partId": 49,
+      "name": "DAVEN 아쿠아 마린보이 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 33000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "GPU",
+      "partId": 309,
+      "name": "RTX 4070",
+      "quantity": 1,
+      "owned": true,
+      "assumed": true,
+      "price": null
+    }
+  ],
+  "verdict": "WARN",
+  "issues": [
+    {
+      "check": "DATA_MISSING",
+      "verdict": "WARN",
+      "message": "쿨러를 몰라 CPU 열을 식힐 수 있는지 확인하지 못했어요",
+      "fixes": []
+    }
+  ],
+  "performance": {
+    "purpose": "GAME",
+    "level": "OK",
+    "target": 144,
+    "value": 131,
+    "unit": "fps",
+    "gpuFps": 131,
+    "cpuFps": 158,
+    "bottleneck": "GPU",
+    "estimated": true,
+    "settings": "울트라, 프레임 생성 끔",
+    "measuredOn": "2026-01-01",
+    "notice": "옵션을 조금 낮추거나 업스케일링을 켜면 목표에 닿을 만해요"
+  },
+  "upgrade": {
+    "keep": [
+      "STORAGE",
+      "PSU",
+      "COOLER",
+      "GPU"
+    ],
+    "replace": [
+      {
+        "kind": "CPU",
+        "ownedName": "인텔 코어i5-9400F",
+        "reason": "PERFORMANCE",
+        "message": "목표 144프레임에 모자라요",
+        "partId": 2,
+        "name": "AMD 라이젠5 9600X 멀티팩",
+        "amount": 258000,
+        "alternatives": []
+      },
+      {
+        "kind": "BOARD",
+        "ownedName": "ROG STRIX B360-I GAMING",
+        "reason": "COMPATIBILITY",
+        "message": "새 CPU와 소켓이 달라 같이 바꿔야 해요",
+        "partId": 11,
+        "name": "MSI PRO B650M-B",
+        "amount": 102000,
+        "alternatives": []
+      },
+      {
+        "kind": "RAM",
+        "ownedName": "16.0GB",
+        "reason": "COMPATIBILITY",
+        "message": "새 메인보드에는 DDR5 램만 맞아요",
+        "partId": 21,
+        "name": "Apacer DDR5-6000 CL38 NOX BLACK 32GB(16Gx2)",
+        "amount": 712000,
+        "alternatives": []
+      },
+      {
+        "kind": "CASE",
+        "ownedName": "내 케이스",
+        "reason": "COMPATIBILITY",
+        "message": "새 메인보드가 지금 케이스보다 커요",
+        "partId": 49,
+        "name": "DAVEN 아쿠아 마린보이 블랙",
+        "amount": 33000,
+        "alternatives": [
+          {
+            "partId": 47,
+            "name": "darkFlash DMO21 블랙",
+            "amount": 20000,
+            "priceDiff": -13000,
+            "verdictAfter": "WARN",
+            "message": "제품에 따라 안 들어갈 수 있어요. 그래픽카드 길이를 확인하세요"
+          },
+          {
+            "partId": 48,
+            "name": "3RSYS R120 블랙",
+            "amount": 29000,
+            "priceDiff": -4000,
+            "verdictAfter": "WARN",
+            "message": "제품에 따라 안 들어갈 수 있어요. 그래픽카드 길이를 확인하세요"
+          }
+        ]
+      }
+    ],
+    "unknown": [
+      "COOLER"
+    ]
+  },
+  "explanation": null,
+  "purchase": {
+    "open": false,
+    "reason": "NOT_CHECKED",
+    "missing": [],
+    "unchecked": [
+      "쿨러를 몰라 CPU 열을 식힐 수 있는지 확인하지 못했어요"
+    ]
+  },
+  "shared": null
+}

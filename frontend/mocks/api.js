@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { json } from 'node:stream/consumers'
+import { json, text } from 'node:stream/consumers'
+import { setTimeout as wait } from 'node:timers/promises'
 
 // shortcut: 백엔드가 생길 때까지 npm run dev에서만 가짜로 답한다. 생기면 mocks/를 지우고 vite.config.js에 server.proxy를 넣는다.
 const read = (name) => JSON.parse(readFileSync(new URL(`./${name}.json`, import.meta.url)))
@@ -65,7 +66,39 @@ function purchase({ items, total, verdict, issues }, route) {
   return { route, partsTotal: total, fee: Math.round(total * 0.03), feeBasis: '판매액의 3%', malls }
 }
 
-function recommend({ purpose, budget, game }) {
+// 어떤 부품을 바꾸는지는 흉내 내지 않고, 용도마다 다른 질문을 준다. 답이 온 것은 다시 묻지 않는다
+function questionsOf(purpose, owned) {
+  const itemOf = (kind) => owned.find((item) => item.kind === kind)
+  const missing = (kind, name) =>
+    !itemOf(kind) && { code: 'NOT_IN_SCREENSHOT', kind, message: `${name} 스크린샷에 나오지 않아요. 알면 골라 주세요`, next: 'PICK_PART' }
+  const gpu = itemOf('GPU')
+  return {
+    GAME: () => [missing('PSU', '파워는'), missing('CASE', '케이스는')],
+    VIDEO: () => [
+      missing('COOLER', '쿨러는'),
+      !itemOf('RAM')?.customSpec?.ramType && { code: 'ASK_RAM_TYPE', kind: 'RAM', message: '램 종류를 골라 주세요', next: 'ASK_RAM_TYPE' },
+    ],
+    LOCAL_AI: () => [
+      gpu?.assumed && !gpu.unknown && { code: 'PICK_PRODUCT', kind: 'GPU', message: '내 제품을 골라 주세요. 모르면 가장 긴 제품으로 확인해요', next: 'PICK_PRODUCT' },
+      !itemOf('BOARD')?.customSpec?.formFactor && { code: 'ASK_BOARD_SIZE', kind: 'BOARD', message: '보드 크기를 골라 주세요', next: 'ASK_BOARD_SIZE' },
+    ],
+  }[purpose]().filter(Boolean)
+}
+
+// 보낸 부품으로 계산하지 않는다. 정해 둔 견적 중 하나를 고르고, 견적의 용도는 늘 게임이다
+function upgrade({ purpose, budget, game, ownedItems }) {
+  const hasGpu = ownedItems.some(({ kind }) => kind === 'GPU')
+  if (hasGpu && game?.gameGroup === 'LIGHT') return read('recommendation-no-change')
+  const questions = questionsOf(purpose, ownedItems)
+  if (questions.length > 0) return { result: 'NEED_INFO', options: [], minimumBudget: null, questions }
+  if (!hasGpu) return read('recommendation-upgrade-no-gpu')
+  if (purpose === 'VIDEO') return read('recommendation-upgrade-cpu')
+  return read(budget !== null && budget < 1400000 ? 'recommendation-upgrade-low-budget' : 'recommendation-upgrade-ok')
+}
+
+function recommend(request) {
+  const { purpose, budget, game, ownedItems } = request
+  if (ownedItems.length > 0) return upgrade(request)
   const only = purpose === 'VIDEO' ? 'build-video' : game?.gameGroup === 'LIGHT' && 'build-light-game'
   if (budget !== null && budget < 1100000) return read('recommendation-impossible')
   if (only) {
@@ -99,6 +132,8 @@ function putItems(build, kind, sent) {
     verdict: verdictOf(items),
     explanation: null,
     otherBrand: null,
+    // 바꾼 부품에는 전 부품과 견준 대체안이 맞지 않는다
+    upgrade: build.upgrade && { ...build.upgrade, replace: build.upgrade.replace.map((part) => (part.kind === kind ? { ...part, alternatives: [] } : part)) },
     purchase: { open: false, reason: missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED', missing, unchecked: [] },
   }
 }
@@ -108,6 +143,54 @@ function copy(code, extra) {
   const build = { ...getBuild(code), code: `c${Math.random().toString(36).slice(2, 11)}`, siblingCode: null, otherBrand: null, ...extra }
   builds.set(build.code, build)
   return build
+}
+
+// 지금 가격으로 끝나는 지어낸 1년. 마지막 나흘만 진짜로 모은 것처럼 준다
+function pricesOf(partId) {
+  const sold = [...samples.values()].flatMap((name) => read(name).items).find((item) => item.partId === partId && item.price)
+  const now = sold?.price.amount ?? read('parts').find((part) => part.partId === partId)?.amount
+  if (!now) return
+  const points = Array.from({ length: 366 }, (_, day) => {
+    const left = 365 - day
+    const wave = 0.1 * Math.sin(left / 45 + partId) - 0.1 * Math.sin(partId) + 0.015 * Math.sin(Math.floor(left / 6) * 1.7)
+    return {
+      date: new Date(Date.UTC(2026, 11, 24 - left)).toISOString().slice(0, 10),
+      amount: Math.round((now * (1 + wave)) / 100) * 100,
+      demo: left > 3,
+    }
+  })
+  return { partId, trend: 'NORMAL', points }
+}
+
+// 그림을 읽지 않는다. 올린 파일 이름으로 어떤 경우를 볼지 고른다
+function readScreenshots(form) {
+  const stop = (code, next, message, device = 'DESKTOP') => ({ device, parts: [], notices: [{ code, kind: null, message, next }] })
+  const found = read('owned-parts')
+  const replace = (...changed) => found.parts.map((part) => changed.find(({ kind }) => kind === part.kind) ?? part)
+  switch (form.match(/filename="(laptop|blurry|limit|partial|integrated)/)?.[1]) {
+    case 'laptop':
+      return stop('LAPTOP', 'STOP', '노트북은 부품을 바꾸기 어려워 판정 대상이 아니에요', 'LAPTOP')
+    case 'blurry':
+      return stop('UNREADABLE', 'RETAKE', '스크린샷을 읽지 못했어요')
+    case 'limit':
+      return stop('AI_LIMIT', 'PICK_PART', '스크린샷을 읽지 못했어요')
+    case 'partial':
+      return {
+        ...found,
+        parts: replace(
+          { kind: 'BOARD', readText: 'DM500T7A', match: 'NOT_IN_LIST', candidates: [] },
+          { kind: 'GPU', readText: null, match: 'UNREADABLE', candidates: [] },
+        ),
+        notices: [
+          { code: 'NOT_IN_LIST', kind: 'BOARD', message: '이 부품은 아직 판정할 수 없어요', next: 'ENTER_SPEC' },
+          { code: 'UNREADABLE', kind: 'GPU', message: '스크린샷을 읽지 못했어요', next: 'RETAKE' },
+        ],
+      }
+    case 'integrated':
+      return { ...found, parts: replace({ kind: 'GPU', readText: 'AMD Radeon(TM) Graphics', match: 'INTEGRATED', candidates: [] }) }
+    default:
+      return found
+  }
 }
 
 async function answer(method, url, req) {
@@ -122,7 +205,7 @@ async function answer(method, url, req) {
     }
     case 'POST builds': {
       const blank = { ...read('build-basic'), code: `pick${Date.now().toString(36)}`.slice(0, 12), revision: 0 }
-      const build = putItems({ ...blank, variant: null, conditions: null, budget: null, performance: null, items: [] }, 'CPU', [])
+      const build = putItems({ ...blank, variant: null, conditions: null, budget: null, performance: null, upgrade: null, items: [] }, 'CPU', [])
       builds.set(build.code, build)
       return build
     }
@@ -142,6 +225,13 @@ async function answer(method, url, req) {
     }
     case 'POST builds/:code/purchases':
       return purchase(getBuild(code), (await json(req)).route)
+    case 'GET parts/:code/prices':
+      return pricesOf(Number(code))
+    case 'POST owned-parts/:code': {
+      const form = await text(req)
+      await wait(1000)
+      return readScreenshots(form)
+    }
     case 'GET parts': {
       const wanted = url.searchParams.get('kind')
       const others = url.searchParams.has('build')

@@ -9,6 +9,8 @@
   { "partId": 41, "kind": "COOLER", "name": "DEEPCOOL AG400 G2 블랙", "coolerType": "AIR", "amount": 21000 },
   { "partId": 44, "kind": "COOLER", "name": "ID-COOLING FX 240 INF 데이븐 블랙", "coolerType": "LIQUID", "amount": 57000 },
   { "partId": 47, "kind": "CASE", "name": "darkFlash DMO21 블랙", "amount": 20000 },
+  { "partId": 48, "kind": "CASE", "name": "3RSYS R120 블랙", "amount": 29000 },
+  { "partId": 49, "kind": "CASE", "name": "DAVEN 아쿠아 마린보이 블랙", "amount": 33000 },
   { "partId": 53, "kind": "CASE", "name": "DAVEN D7 Mesh 세븐팬 블랙", "amount": 48000, "spec": { "maxBoard": "ATX", "gpuMaxMm": 400, "frontType": "MESH" } },
   { "partId": 95, "kind": "GPU", "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현", "amount": 668000 },
   { "partId": 161, "kind": "GPU", "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB", "amount": 1400000 },

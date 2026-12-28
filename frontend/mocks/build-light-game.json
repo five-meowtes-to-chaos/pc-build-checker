@@ -1,0 +1,165 @@
+{
+  "code": "c8Rj4DyS6n",
+  "name": null,
+  "revision": 1,
+  "readOnly": false,
+  "variant": "ENOUGH",
+  "siblingCode": null,
+  "otherBrand": null,
+  "conditions": {
+    "purpose": "GAME",
+    "game": {
+      "gameGroup": "LIGHT"
+    }
+  },
+  "budget": 1500000,
+  "total": 1490000,
+  "items": [
+    {
+      "kind": "CPU",
+      "partId": 1,
+      "name": "AMD 라이젠5 7500F 멀티팩",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 156000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "BOARD",
+      "partId": 10,
+      "name": "BIOSTAR A620MS-E 제이씨현",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 88000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "RAM",
+      "partId": 19,
+      "name": "PATRIOT DDR5-5600 CL46 EVO 8GB x2",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 335000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "STORAGE",
+      "partId": 27,
+      "name": "ESSENCORE KLEVV CRAS C910G 1TB",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 210000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "PSU",
+      "partId": 32,
+      "name": "쿨러마스터 X 오쓰 BRONZE 550 ATX3.1 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 46000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "COOLER",
+      "partId": 39,
+      "name": "잘만 CNPS4X V2 블랙",
+      "coolerType": "AIR",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 15000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "CASE",
+      "partId": 47,
+      "name": "darkFlash DMO21 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 20000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "GPU",
+      "partId": 61,
+      "name": "갤럭시 GALAX 지포스 RTX 5050 WHITE OC D6 8GB DUAL HDMI",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 620000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    }
+  ],
+  "verdict": "PASS",
+  "issues": [],
+  "performance": {
+    "purpose": "GAME",
+    "level": null,
+    "target": null,
+    "value": null,
+    "unit": null,
+    "gpuFps": null,
+    "cpuFps": null,
+    "bottleneck": null,
+    "estimated": false,
+    "settings": null,
+    "measuredOn": null,
+    "notice": "가벼운 게임은 입문 등급으로 맞춰요"
+  },
+  "upgrade": null,
+  "explanation": null,
+  "purchase": {
+    "open": false,
+    "reason": "NOT_CHECKED",
+    "missing": [],
+    "unchecked": []
+  },
+  "shared": null
+}

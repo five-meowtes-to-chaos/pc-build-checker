@@ -20,6 +20,56 @@
   background: var(--surface);
 }
 
+.build-variants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.build-variants a {
+  display: grid;
+  padding: 14px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.build-variants a:hover,
+.build-variants a[aria-current] {
+  border-color: var(--accent);
+}
+
+.build-variants a[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.build-variants strong {
+  font-weight: 600;
+}
+
+.build-variants small {
+  color: var(--text-2);
+}
+
+.build-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 24px 0 0;
+}
+
+.build-requirements {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
 .build-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;

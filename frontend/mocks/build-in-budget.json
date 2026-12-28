@@ -1,0 +1,168 @@
+{
+  "code": "r4Tn8YbK2c",
+  "name": null,
+  "revision": 1,
+  "readOnly": false,
+  "variant": "IN_BUDGET",
+  "siblingCode": "h6Vd3JqL7e",
+  "otherBrand": null,
+  "conditions": {
+    "purpose": "GAME",
+    "game": {
+      "gameGroup": "AAA",
+      "resolution": "QHD",
+      "targetFps": 60,
+      "rayTracing": false
+    }
+  },
+  "budget": 2000000,
+  "total": 1867000,
+  "items": [
+    {
+      "kind": "CPU",
+      "partId": 1,
+      "name": "AMD 라이젠5 7500F 멀티팩",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 156000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "BOARD",
+      "partId": 11,
+      "name": "MSI PRO B650M-B",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 102000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "RAM",
+      "partId": 20,
+      "name": "AGI DDR5-5600 CL46 UD238 서린 16GB x2",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 648000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "STORAGE",
+      "partId": 27,
+      "name": "ESSENCORE KLEVV CRAS C910G 1TB",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 210000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "PSU",
+      "partId": 32,
+      "name": "쿨러마스터 X 오쓰 BRONZE 550 ATX3.1 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 46000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "COOLER",
+      "partId": 39,
+      "name": "잘만 CNPS4X V2 블랙",
+      "coolerType": "AIR",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 15000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "CASE",
+      "partId": 47,
+      "name": "darkFlash DMO21 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 20000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "GPU",
+      "partId": 95,
+      "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 670000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    }
+  ],
+  "verdict": "PASS",
+  "issues": [],
+  "performance": {
+    "purpose": "GAME",
+    "level": "OK",
+    "target": 60,
+    "value": 50,
+    "unit": "fps",
+    "gpuFps": 50,
+    "cpuFps": 118,
+    "bottleneck": "GPU",
+    "estimated": true,
+    "settings": "울트라, 프레임 생성 끔",
+    "measuredOn": "2026-01-01",
+    "notice": "옵션을 조금 낮추거나 업스케일링을 켜면 목표에 닿을 만해요"
+  },
+  "upgrade": null,
+  "explanation": null,
+  "purchase": {
+    "open": false,
+    "reason": "NOT_CHECKED",
+    "missing": [],
+    "unchecked": []
+  },
+  "shared": null
+}

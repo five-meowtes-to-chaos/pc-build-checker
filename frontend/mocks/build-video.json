@@ -1,0 +1,189 @@
+{
+  "code": "t5Lk9QxB4m",
+  "name": null,
+  "revision": 1,
+  "readOnly": false,
+  "variant": "ENOUGH",
+  "siblingCode": null,
+  "otherBrand": null,
+  "conditions": {
+    "purpose": "VIDEO",
+    "video": {
+      "resolution": "UHD",
+      "work": "COLOR"
+    }
+  },
+  "budget": 5000000,
+  "total": 4405000,
+  "items": [
+    {
+      "kind": "CPU",
+      "partId": 8,
+      "name": "인텔 코어 울트라7 270K Plus 정품",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 423000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "BOARD",
+      "partId": 17,
+      "name": "ASRock B860 Pro-A 에즈윈",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 208000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "RAM",
+      "partId": 23,
+      "name": "G.SKILL DDR5-6000 CL36 FLARE X5 J 64GB(32Gx2)",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 1790000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "STORAGE",
+      "partId": 30,
+      "name": "ESSENCORE KLEVV CRAS C910G 2TB",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 391000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "PSU",
+      "partId": 36,
+      "name": "AONE 시그니처 850W 80PLUS골드 풀모듈러 ATX3.1 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 88000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "COOLER",
+      "partId": 44,
+      "name": "ID-COOLING FX 240 INF 데이븐 블랙",
+      "coolerType": "LIQUID",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 57000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "CASE",
+      "partId": 53,
+      "name": "DAVEN D7 Mesh 세븐팬 블랙",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 48000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    },
+    {
+      "kind": "GPU",
+      "partId": 161,
+      "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB",
+      "quantity": 1,
+      "owned": false,
+      "assumed": false,
+      "price": {
+        "amount": 1400000,
+        "date": "2026-12-24",
+        "stale": false,
+        "trend": "NORMAL",
+        "soldOut": false
+      }
+    }
+  ],
+  "verdict": "PASS",
+  "issues": [],
+  "performance": {
+    "purpose": "VIDEO",
+    "level": "GOOD",
+    "target": null,
+    "value": null,
+    "unit": null,
+    "gpuFps": null,
+    "cpuFps": null,
+    "bottleneck": null,
+    "estimated": false,
+    "settings": null,
+    "measuredOn": null,
+    "notice": null,
+    "requirements": [
+      {
+        "name": "RAM",
+        "needed": 64,
+        "actual": 64,
+        "unit": "GB",
+        "ok": true
+      },
+      {
+        "name": "VRAM",
+        "needed": 12,
+        "actual": 12,
+        "unit": "GB",
+        "ok": true
+      },
+      {
+        "name": "DECODER",
+        "needed": null,
+        "actual": null,
+        "unit": null,
+        "ok": true
+      }
+    ]
+  },
+  "upgrade": null,
+  "explanation": null,
+  "purchase": {
+    "open": false,
+    "reason": "NOT_CHECKED",
+    "missing": [],
+    "unchecked": []
+  },
+  "shared": null
+}

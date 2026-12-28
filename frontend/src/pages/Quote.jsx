@@ -56,6 +56,8 @@ export default function Quote() {
   const [budgetError, setBudgetError] = useState(false)
   const [isSending, setIsSending] = useState(false)
   const [failure, setFailure] = useState()
+  const [upgradeResult, setUpgradeResult] = useState()
+  const formRef = useRef(null)
   const budgetRef = useRef(null)
 
   const serviceOnly = purpose === 'LOCAL_AI' && runsLocally === 'false'
@@ -67,6 +69,16 @@ export default function Quote() {
     setRunsLocally(undefined)
   }
 
+  function clearResult() {
+    setFailure(undefined)
+    setUpgradeResult(undefined)
+  }
+
+  function backToGoal() {
+    clearResult()
+    formRef.current.querySelector('input:checked').focus()
+  }
+
   async function submit(event) {
     event.preventDefault()
     if (isBudgetLow()) {
@@ -75,7 +87,7 @@ export default function Quote() {
       return
     }
     setIsSending(true)
-    setFailure(undefined)
+    clearResult()
     try {
       const response = await fetch('/api/recommendations', {
         method: 'POST',
@@ -86,8 +98,10 @@ export default function Quote() {
       const { result, options, minimumBudget } = await response.json()
       if (result === 'IMPOSSIBLE') {
         setFailure(`이 예산으로는 만들 수 없음. ${Math.ceil(minimumBudget / 10000)}만 원부터 만들 수 있어요`)
+      } else if (result === 'NO_CHANGE' || result === 'NO_PERFORMANCE_DATA') {
+        setUpgradeResult(result)
       } else {
-        // shortcut: 업그레이드의 NO_CHANGE, NO_PERFORMANCE_DATA는 문구가 없어 아래 실패 안내로 간다. S4를 만들 때 나눈다.
+        // shortcut: 업그레이드에서 더 묻는 NEED_INFO는 아래 실패 안내로 간다. S4를 만들 때 나눈다.
         navigate(`/builds/${options[0].code}`)
       }
     } catch (error) {
@@ -101,7 +115,7 @@ export default function Quote() {
     <main>
       <Link to="/">홈으로</Link>
       <h1 className="quote-title">{isUpgrade ? '바꾼 PC로 무엇을 하실 건가요?' : 'PC로 무엇을 하실 건가요?'}</h1>
-      <form className="quote-form" onSubmit={submit} onChange={() => setFailure(undefined)}>
+      <form className="quote-form" ref={formRef} onSubmit={submit} onChange={clearResult}>
         <Choices legend="용도" name="purpose" options={PURPOSES} onChange={choosePurpose} />
 
         {purpose === 'GAME' && (
@@ -169,7 +183,7 @@ export default function Quote() {
                 {budgetError
                   ? '예산은 80만 원부터 넣을 수 있어요'
                   : isUpgrade
-                    ? '새로 살 부품 값만 더한 금액이에요. 비워 두면 목표를 넘는 가장 싼 부품을 찾아 드려요'
+                    ? '새로 살 부품 값만 더한 금액이에요. 비워 두면 목표에 맞는 부품을 찾아 드려요'
                     : '예: 150만 원이면 150'}
               </p>
             </div>
@@ -180,6 +194,22 @@ export default function Quote() {
               <p className="quote-error" role="alert">
                 {failure}
               </p>
+              <div role="status">
+                {upgradeResult === 'NO_CHANGE' && (
+                  <>
+                    <p>지금은 바꿀 부품이 없어요. 쓰던 부품 그대로도 괜찮아요</p>
+                    <button type="button" onClick={backToGoal}>
+                      목표 다시 고르기
+                    </button>
+                  </>
+                )}
+                {upgradeResult === 'NO_PERFORMANCE_DATA' && (
+                  <>
+                    <p>성능 자료가 없는 부품이 있어 추천하기 어려워요. 바꾸고 싶은 부품을 직접 골라 주세요</p>
+                    <Link to="/pick">직접 고르기</Link>
+                  </>
+                )}
+              </div>
             </div>
           </>
         )}

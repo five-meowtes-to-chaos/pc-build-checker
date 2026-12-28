@@ -76,7 +76,6 @@ public class Build {
 			item.setBuild(this);
 			items.add(item);
 		}
-		revision++;
 		updatedAt = now;
 	}
 

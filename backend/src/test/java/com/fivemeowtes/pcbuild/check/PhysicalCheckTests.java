@@ -196,6 +196,11 @@ class PhysicalCheckTests {
 		assertEquals(Verdict.WARN, verdict(CheckName.COOLER_GPU, check(GPU_OK, air(150.0, 150.0))));
 		// 80 − (130 ÷ 2 + 5) = 10 → 통과
 		assertEquals(Verdict.PASS, verdict(CheckName.COOLER_GPU, check(GPU_OK, air(130.0, 150.0))));
+		// 80 − (140.1 ÷ 2 + 5) = 4.95 → 5mm 미만이라 주의 (반올림해서 통과시키지 않는다)
+		assertEquals(Verdict.WARN, verdict(CheckName.COOLER_GPU, check(GPU_OK, air(140.1, 150.0))));
+		// 쿨러 폭을 모르면 아는 보드 거리만 남기고, 보드를 모르면 기본값 80mm를 아는 값처럼 넣지 않는다
+		assertEquals(90.0, only(CheckName.DATA_MISSING, check(GPU_OK, air(null, 150.0), BOARD)).limit());
+		assertNull(only(CheckName.DATA_MISSING, check(GPU_OK, air(null, 150.0))).limit());
 		Part itx = owned(new Spec.Board("AM5", "B650", "M-ITX", "DDR5", 1));
 		CheckResult missing = only(CheckName.DATA_MISSING, check(GPU_OK, air(130.0, 150.0), itx));
 		assertEquals("M-ITX 보드는 쿨러와 그래픽카드 사이를 확인하지 못했어요", missing.message());

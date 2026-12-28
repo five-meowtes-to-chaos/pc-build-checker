@@ -12,6 +12,9 @@ import java.util.Map;
  * <p>
  * 근거: 01-problem.md 5-1 (v1.11 그래픽카드 높이, v2.31 수랭, v2.33 쿨러↔램, v2.38 두께 · 쿨러 폭 · 구형 그래픽카드), 05 P9 · P10 · P26,
  * API 초안 v0.3 3-5 검사 이름 표. 판정 숫자는 이 파일의 상수에만 둔다. 기획 문서에 없는 문구는 주석에 [제안]이라고 적었다.
+ *
+ * <p>
+ * check는 아직 4계층으로 옮기지 않았다 (ArchitectureTests의 NOT_YET). 옮길 때 CompatRules와 같은 곳으로 옮기면 된다.
  */
 public final class PhysicalCheck {
 

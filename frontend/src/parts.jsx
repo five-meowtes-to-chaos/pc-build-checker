@@ -1,4 +1,7 @@
-// S3, S5, S7이 같이 쓰는 부품·판정 표시
+import { Link } from 'react-router'
+import { AI_TASKS, GAME_GROUPS, PURPOSES, UHD, VIDEO_WORKS } from './options.js'
+
+// S3, S5, S7, S8이 같이 쓰는 부품·판정 표시
 export const KINDS = {
   CPU: 'CPU',
   BOARD: '메인보드',
@@ -73,5 +76,58 @@ export function PriceNotes({ price }) {
       )}
       {TRENDS[price.trend] && <small>{TRENDS[price.trend]}</small>}
     </>
+  )
+}
+
+const labelOf = (options, value) => options.find(([key]) => key === value)?.[1]
+const resolutionOf = (value) => (value === 'UHD' ? UHD[1] : value)
+
+export function describe({ purpose, game, video, localAi }) {
+  const details = {
+    GAME: () => [
+      labelOf(GAME_GROUPS, game.gameGroup),
+      resolutionOf(game.resolution),
+      game.targetFps && `${game.targetFps}프레임`,
+      game.rayTracing && '레이 트레이싱',
+    ],
+    VIDEO: () => [resolutionOf(video.resolution), labelOf(VIDEO_WORKS, video.work)],
+    LOCAL_AI: () => [labelOf(AI_TASKS, localAi.task)],
+  }[purpose]()
+  return [labelOf(PURPOSES, purpose), ...details].filter(Boolean).join(' · ')
+}
+
+// pickUrl이 없으면 읽기 전용
+export function Item({ item, pickUrl }) {
+  const { price, substitute } = item
+  return (
+    <li className="build-item">
+      <span className="build-kind">{KINDS[item.kind]}</span>
+      <div>
+        {item.name ?? item.customName ?? '모름'}
+        {item.quantity > 1 && ` × ${item.quantity}`}
+        {price?.soldOut && (
+          <p className="build-soldout">
+            {substitute ? (
+              <>
+                품절, 대체품 {substitute.name} ({difference(substitute.priceDiff, '더 들어요', '덜 들어요')})
+              </>
+            ) : (
+              <>
+                품절, 대체품이 없어요
+                {pickUrl && (
+                  <>
+                    . 다른 부품을 골라 주세요 <Link to={pickUrl}>부품 바꾸기</Link>
+                  </>
+                )}
+              </>
+            )}
+          </p>
+        )}
+      </div>
+      <div className="build-price">
+        {price ? won(price.amount) : '가진 부품'}
+        {price && <PriceNotes price={price} />}
+      </div>
+    </li>
   )
 }

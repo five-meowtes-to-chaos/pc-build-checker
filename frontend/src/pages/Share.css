@@ -1,0 +1,43 @@
+.share {
+  max-width: 688px;
+}
+
+.share h2 {
+  margin: 32px 0 12px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.share-summary {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.share-summary p,
+.share-summary .build-issues {
+  margin: 0;
+}
+
+.share-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.share-total strong {
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.share-error {
+  color: var(--fail);
+}
+
+.share-error:empty {
+  display: none;
+}

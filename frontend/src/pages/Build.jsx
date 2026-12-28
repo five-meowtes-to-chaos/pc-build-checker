@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
-import { AI_TASKS, GAME_GROUPS, PURPOSES, UHD, VIDEO_WORKS } from '../options.js'
-import { difference, Issues, KINDS, MissingParts, Pill, PriceNotes, PURCHASE_CLOSED, won } from '../parts.jsx'
+import { Link, Navigate, useParams } from 'react-router'
+import { describe, difference, Issues, Item, MissingParts, Pill, PURCHASE_CLOSED, won } from '../parts.jsx'
 import { request } from '../request.js'
 import './Build.css'
 
@@ -9,53 +8,6 @@ const LEVELS = { GOOD: '쾌적', OK: '가능', HARD: '버거움' }
 const VARIANTS = { IN_BUDGET: '예산 안 최선', MEET_GOAL: '목표 맞춤' }
 const BRANDS = { NVIDIA: '엔비디아', AMD: 'AMD' }
 const REQUIREMENTS = { RAM: '램', VRAM: '그래픽카드 메모리', DECODER: '10비트 4:2:2 영상 재생' }
-
-const labelOf = (options, value) => options.find(([key]) => key === value)?.[1]
-const resolutionOf = (value) => (value === 'UHD' ? UHD[1] : value)
-
-function describe({ purpose, game, video, localAi }) {
-  const details = {
-    GAME: () => [
-      labelOf(GAME_GROUPS, game.gameGroup),
-      resolutionOf(game.resolution),
-      game.targetFps && `${game.targetFps}프레임`,
-      game.rayTracing && '레이 트레이싱',
-    ],
-    VIDEO: () => [resolutionOf(video.resolution), labelOf(VIDEO_WORKS, video.work)],
-    LOCAL_AI: () => [labelOf(AI_TASKS, localAi.task)],
-  }[purpose]()
-  return [labelOf(PURPOSES, purpose), ...details].filter(Boolean).join(' · ')
-}
-
-function Item({ item, pickUrl }) {
-  const { price, substitute } = item
-  return (
-    <li className="build-item">
-      <span className="build-kind">{KINDS[item.kind]}</span>
-      <div>
-        {item.name ?? item.customName ?? '모름'}
-        {item.quantity > 1 && ` × ${item.quantity}`}
-        {price?.soldOut && (
-          <p className="build-soldout">
-            {substitute ? (
-              <>
-                품절, 대체품 {substitute.name} ({difference(substitute.priceDiff, '더 들어요', '덜 들어요')})
-              </>
-            ) : (
-              <>
-                품절, 대체품이 없어요. 다른 부품을 골라 주세요 <Link to={pickUrl}>부품 바꾸기</Link>
-              </>
-            )}
-          </p>
-        )}
-      </div>
-      <div className="build-price">
-        {price ? won(price.amount) : '가진 부품'}
-        {price && <PriceNotes price={price} />}
-      </div>
-    </li>
-  )
-}
 
 function Performance({ performance }) {
   const unit = performance.unit === 'fps' ? '프레임' : performance.unit
@@ -213,6 +165,9 @@ function BuildView({ code }) {
         <p role="status">{failure ?? '견적을 불러오는 중이에요'}</p>
       </main>
     )
+
+  // 공유용 견적은 고칠 수 없어서 (05 P5) 보기 화면으로 보낸다
+  if (build.readOnly) return <Navigate to={`/share/${code}`} replace />
 
   const { conditions, budget, total, issues, otherBrand, performance, purchase } = build
   const pickUrl = `/pick?build=${code}`

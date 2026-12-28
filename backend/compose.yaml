@@ -1,0 +1,22 @@
+# 내 컴퓨터에서 쓰는 개발용 DB. 이 컴퓨터에서만 접속된다
+name: pc-build-checker
+services:
+  mysql:
+    image: mysql:8.4.13
+    environment:
+      MYSQL_DATABASE: pcbuild
+      MYSQL_USER: pcbuild
+      MYSQL_PASSWORD: ${DB_PASSWORD:?backend/.env 파일에 DB_PASSWORD를 넣어 주세요}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql:/var/lib/mysql
+    healthcheck:
+      # 처음 만들 때 잠깐 뜨는 임시 서버는 TCP를 받지 않으므로 127.0.0.1로 확인한다
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u pcbuild -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      retries: 20
+volumes:
+  mysql:

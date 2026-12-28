@@ -20,10 +20,11 @@ public class PartRepository {
 
 	private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
 
-	// last: 마지막 기록(품절인지), priced: 마지막으로 받은 가격. 시연용으로 채운 값은 지금 가격이 아니라서 뺀다
+	// last: 마지막 기록(품절인지), priced: 마지막으로 받은 가격, year: 1년 평균. 시연용으로 채운 값은 진짜 가격이 아니라서 뺀다
 	private static final String SELECT = """
 			SELECT p.id, p.kind, p.name, p.for_sale AND p.active AS sellable,
-			       priced.unit_price * p.pack_qty AS amount, priced.price_date, last.sold_out
+			       priced.unit_price * p.pack_qty AS amount, priced.price_date, last.sold_out,
+			       priced.unit_price, year.average, year.days
 			FROM part p
 			LEFT JOIN LATERAL (
 			  SELECT sold_out FROM part_price
@@ -33,6 +34,10 @@ public class PartRepository {
 			  SELECT unit_price, price_date FROM part_price
 			  WHERE part_id = p.id AND NOT is_demo AND unit_price IS NOT NULL ORDER BY price_date DESC LIMIT 1
 			) priced ON TRUE
+			LEFT JOIN LATERAL (
+			  SELECT AVG(unit_price) AS average, COUNT(unit_price) AS days FROM part_price
+			  WHERE part_id = p.id AND NOT is_demo AND price_date > :yearAgo
+			) year ON TRUE
 			""";
 
 	private final JdbcClient jdbc;
@@ -47,7 +52,7 @@ public class PartRepository {
 				WHERE p.kind = :kind AND p.active
 				  AND ((p.for_sale AND priced.unit_price IS NOT NULL) OR (:includeOwned AND NOT p.for_sale))
 				ORDER BY amount IS NULL, amount, p.id
-				""").param("kind", kind.name()).param("includeOwned", includeOwned).query(this::toPart).list();
+				""").param("yearAgo", yearAgo()).param("kind", kind.name()).param("includeOwned", includeOwned).query(this::toPart).list();
 		List<Part> withSpecs = withSpecs(parts);
 		return chipset == null ? withSpecs
 				: withSpecs.stream().filter(part -> chipset.equalsIgnoreCase((String) part.spec().get("chipset"))).toList();
@@ -57,14 +62,32 @@ public class PartRepository {
 		if (ids.isEmpty()) {
 			return List.of();
 		}
-		return withSpecs(jdbc.sql(SELECT + "WHERE p.id IN (:ids)").param("ids", ids).query(this::toPart).list());
+		return withSpecs(jdbc.sql(SELECT + "WHERE p.id IN (:ids)").param("yearAgo", yearAgo()).param("ids", ids).query(this::toPart).list());
+	}
+
+	/** 최근 days일 동안 받은 가격. 품절이던 날은 가격이 없어서 빠진다. */
+	List<PricePoint> findPrices(long partId, int days) {
+		return jdbc.sql("""
+				SELECT pp.price_date, pp.unit_price * p.pack_qty AS amount, pp.is_demo
+				FROM part_price pp JOIN part p ON p.id = pp.part_id
+				WHERE pp.part_id = ? AND pp.price_date >= ? AND pp.unit_price IS NOT NULL
+				ORDER BY pp.price_date
+				""")
+			.params(partId, LocalDate.now(KOREA).minusDays(days))
+			.query((row, index) -> new PricePoint(row.getObject("price_date", LocalDate.class), row.getInt("amount"),
+					row.getBoolean("is_demo")))
+			.list();
+	}
+
+	private static LocalDate yearAgo() {
+		return LocalDate.now(KOREA).minusYears(1);
 	}
 
 	private Part toPart(ResultSet row, int index) throws SQLException {
 		LocalDate date = row.getObject("price_date", LocalDate.class);
 		Price price = date == null ? null
-				: new Price(row.getInt("amount"), date, date.isBefore(LocalDate.now(KOREA)), "NORMAL",
-						row.getBoolean("sold_out"));
+				: new Price(row.getInt("amount"), date, date.isBefore(LocalDate.now(KOREA)),
+						Trend.of(row.getInt("unit_price"), row.getDouble("average"), row.getInt("days")), row.getBoolean("sold_out"));
 		return new Part(row.getLong("id"), Kind.valueOf(row.getString("kind")), row.getString("name"),
 				row.getBoolean("sellable"), price, Map.of());
 	}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { describe, difference, Issues, Item, MissingParts, Pill, PURCHASE_CLOSED, won } from '../parts.jsx'
+import PriceHistory from '../PriceHistory.jsx'
 import { request } from '../request.js'
 import './Build.css'
 
@@ -199,7 +200,9 @@ function BuildView({ code }) {
           <h2>부품</h2>
           <ul className="build-items">
             {build.items.map((item, index) => (
-              <Item key={`${item.kind}-${index}`} item={item} pickUrl={pickUrl} />
+              <Item key={`${item.kind}-${index}`} item={item} pickUrl={pickUrl}>
+                {item.price && <PriceHistory name={item.name} partId={item.partId} />}
+              </Item>
             ))}
           </ul>
           <p className="build-total">
@@ -259,7 +262,7 @@ function BuildView({ code }) {
   )
 }
 
-// shortcut: 업그레이드 후보는 가짜 응답이 오면, 가격 1년 차트는 그다음에 더한다
+// shortcut: 업그레이드 후보는 가짜 응답이 오면 더한다
 export default function Build() {
   const { code } = useParams()
   return <BuildView key={code} code={code} />

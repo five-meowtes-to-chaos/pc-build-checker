@@ -111,6 +111,23 @@ function copy(code, extra) {
   return build
 }
 
+// 지금 가격으로 끝나는 지어낸 1년. 마지막 나흘만 진짜로 모은 것처럼 준다
+function pricesOf(partId) {
+  const sold = [...samples.values()].flatMap((name) => read(name).items).find((item) => item.partId === partId && item.price)
+  const now = sold?.price.amount ?? read('parts').find((part) => part.partId === partId)?.amount
+  if (!now) return
+  const points = Array.from({ length: 366 }, (_, day) => {
+    const left = 365 - day
+    const wave = 0.1 * Math.sin(left / 45 + partId) - 0.1 * Math.sin(partId) + 0.015 * Math.sin(Math.floor(left / 6) * 1.7)
+    return {
+      date: new Date(Date.UTC(2026, 11, 24 - left)).toISOString().slice(0, 10),
+      amount: Math.round((now * (1 + wave)) / 100) * 100,
+      demo: left > 3,
+    }
+  })
+  return { partId, trend: 'NORMAL', points }
+}
+
 // 그림을 읽지 않는다. 올린 파일 이름으로 어떤 경우를 볼지 고른다
 function readScreenshots(form) {
   const stop = (code, next, message, device = 'DESKTOP') => ({ device, parts: [], notices: [{ code, kind: null, message, next }] })
@@ -174,6 +191,8 @@ async function answer(method, url, req) {
     }
     case 'POST builds/:code/purchases':
       return purchase(getBuild(code), (await json(req)).route)
+    case 'GET parts/:code/prices':
+      return pricesOf(Number(code))
     case 'POST owned-parts/:code': {
       const form = await text(req)
       await wait(1000)

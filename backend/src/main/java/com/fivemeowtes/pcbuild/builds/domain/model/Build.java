@@ -1,0 +1,173 @@
+package com.fivemeowtes.pcbuild.builds.domain.model;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import com.fivemeowtes.pcbuild.common.domain.DomainException;
+import com.fivemeowtes.pcbuild.common.domain.Kind;
+
+/** 견적. 판정 결과는 부품을 바꾸면 틀린 값이 되므로 여기에 저장하지 않는다 (API 초안 6절). */
+public class Build {
+
+	private final Long id;
+
+	private final String code;
+
+	private final String name;
+
+	private final Long siblingBuildId;
+
+	private final String entry;
+
+	private final String variant;
+
+	private final Map<String, Object> conditions;
+
+	private final Integer budget;
+
+	private int revision;
+
+	private final LocalDateTime sharedAt;
+
+	private final LocalDateTime createdAt;
+
+	private LocalDateTime updatedAt;
+
+	private final List<BuildItem> items;
+
+	private Build(Long id, String code, String name, Long siblingBuildId, String entry, String variant,
+			Map<String, Object> conditions, Integer budget, int revision, LocalDateTime sharedAt, LocalDateTime createdAt,
+			LocalDateTime updatedAt, List<BuildItem> items) {
+		this.id = id;
+		this.code = code;
+		this.name = name;
+		this.siblingBuildId = siblingBuildId;
+		this.entry = entry;
+		this.variant = variant;
+		this.conditions = conditions;
+		this.budget = budget;
+		this.revision = revision;
+		this.sharedAt = sharedAt;
+		this.createdAt = createdAt;
+		this.updatedAt = updatedAt;
+		this.items = new ArrayList<>(items);
+	}
+
+	/** 직접 고르기로 시작하는 빈 견적 */
+	public static Build manual(String code, LocalDateTime now) {
+		return new Build(null, code, null, null, "MANUAL", null, null, null, 1, null, now, now, List.of());
+	}
+
+	/** 저장해 둔 견적을 되살린다. */
+	public static Build restore(Long id, String code, String name, Long siblingBuildId, String entry, String variant,
+			Map<String, Object> conditions, Integer budget, int revision, LocalDateTime sharedAt, LocalDateTime createdAt,
+			LocalDateTime updatedAt, List<BuildItem> items) {
+		return new Build(id, code, name, siblingBuildId, entry, variant, conditions, budget, revision, sharedAt, createdAt,
+				updatedAt, items);
+	}
+
+	/** 한 종류를 통째로 바꾼다. 번호가 올라가서 앞서 한 간섭 확인은 옛것이 된다 (05 P2). */
+	public void replaceItems(Kind kind, List<BuildItem> replacements, LocalDateTime now) {
+		checkEditable();
+		ItemRules.checkCount(kind, replacements.size());
+		items.removeIf(item -> item.kind() == kind);
+		items.addAll(replacements);
+		revision++;
+		updatedAt = now;
+	}
+
+	public void checkEditable() {
+		if (isReadOnly()) {
+			throw DomainException.conflict("READ_ONLY", "공유된 견적은 고칠 수 없어요");
+		}
+	}
+
+	public boolean isReadOnly() {
+		return sharedAt != null;
+	}
+
+	/** 아직 고르지 않은 종류. 가진 부품이나 모르는 부품도 고른 것으로 친다 (05 P26). */
+	public List<Kind> missingKinds() {
+		return Arrays.stream(Kind.values()).filter(kind -> items.stream().noneMatch(item -> item.kind() == kind)).toList();
+	}
+
+	/**
+	 * 구매가 잠긴 까닭. 마지막 간섭 확인이 지금 견적의 것이고 불가가 아니어야 열린다 (05 P1, P2).
+	 *
+	 * @return INCOMPLETE, NOT_CHECKED, CHANGED, FAIL. 열렸으면 null
+	 */
+	public String purchaseClosedReason(Optional<LastCheck> lastCheck) {
+		if (!missingKinds().isEmpty()) {
+			return "INCOMPLETE";
+		}
+		if (lastCheck.isEmpty()) {
+			return "NOT_CHECKED";
+		}
+		if (lastCheck.get().revision() != revision) {
+			return "CHANGED";
+		}
+		return lastCheck.get().failed() ? "FAIL" : null;
+	}
+
+	/** 정해진 종류 순서로, 같은 종류 안에서는 넣은 순서로 */
+	public List<BuildItem> getItems() {
+		return items.stream()
+			.sorted(Comparator.comparing(BuildItem::kind)
+				.thenComparing(BuildItem::id, Comparator.nullsLast(Comparator.naturalOrder())))
+			.toList();
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public String getCode() {
+		return code;
+	}
+
+	public String getName() {
+		return name;
+	}
+
+	public Long getSiblingBuildId() {
+		return siblingBuildId;
+	}
+
+	public String getEntry() {
+		return entry;
+	}
+
+	public String getVariant() {
+		return variant;
+	}
+
+	public Map<String, Object> getConditions() {
+		return conditions;
+	}
+
+	public Integer getBudget() {
+		return budget;
+	}
+
+	public int getRevision() {
+		return revision;
+	}
+
+	public LocalDateTime getSharedAt() {
+		return sharedAt;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public LocalDateTime getUpdatedAt() {
+		return updatedAt;
+	}
+
+}

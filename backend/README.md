@@ -23,6 +23,21 @@ http://localhost:8080/actuator/health 에서 `"status":"UP"`이 나오면 서버
 ./gradlew test   # 시험용 DB를 따로 띄웠다가 지웁니다. 개발용 DB는 건드리지 않습니다
 ```
 
+## 폴더 구조
+
+수업에서 배운 대로 컨텍스트(업무 영역)마다 네 계층으로 나눕니다. 지금은 부품·가격(`parts`)과 견적(`builds`)이 이 모양이고, `check`는 아직 옮기지 않았습니다.
+
+| 폴더 | 하는 일 | 알아도 되는 것 |
+| --- | --- | --- |
+| `presentation` | 주소와 요청을 받는다 | `application`의 `usecase`, `command` |
+| `application` | 일의 순서를 정한다 | `domain` |
+| `domain` | 규칙. 스프링과 DB를 모른다 | 없음 |
+| `infrastructure` | DB, 파일, 다른 컨텍스트와 잇는다 | `application`, `domain` |
+
+- 다른 컨텍스트가 필요하면 내 `application/port`에 인터페이스를 만들고, `infrastructure/adapter`에서 상대의 `application/usecase`를 부릅니다. 예: `builds`의 `PartPort`와 `PartAdapter`
+- 여러 곳이 같은 뜻으로 쓰는 것(`Kind`, 오류)만 `common`에 둡니다.
+- 이 경계를 어기면 `ArchitectureTests`가 실패합니다. 새 컨텍스트를 만들면 그 파일의 `CONTEXTS`에 이름을 더합니다.
+
 ## 표 바꾸기
 
 - 표는 `src/main/resources/db/migration`의 SQL로 만들고, 서버가 켜질 때 자동으로 적용됩니다.

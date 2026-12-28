@@ -37,6 +37,17 @@ docker compose cp <받은 폴더>/load.sql mysql:/tmp/load.sql
 docker compose exec mysql sh -c 'mysql --default-character-set=utf8mb4 -upcbuild -p$MYSQL_PASSWORD pcbuild < /tmp/load.sql'
 ```
 
+## 매일 모은 가격 넣기
+
+`.env`의 `PRICES_DIR`에 수집 파일 폴더를 적으면, 서버가 켜질 때와 매일 05:40(한국 시간)에 최근 7일 파일을 DB에 넣습니다. 같은 파일을 다시 넣어도 늘어나지 않습니다. 비워 두면 넣지 않습니다.
+
+매일 모으기 전 1년은 시연용 값으로 채웁니다. 부품과 가격을 넣은 뒤 한 번만 실행합니다. 화면에 "시연용 값"으로 표시되고, 싼 편/비싼 편을 정할 때는 쓰지 않습니다.
+
+```bash
+docker compose cp demo-prices.sql mysql:/tmp/demo-prices.sql
+docker compose exec mysql sh -c 'mysql -upcbuild -p$MYSQL_PASSWORD pcbuild < /tmp/demo-prices.sql'
+```
+
 ## 배포할 때
 
-`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`를 환경 변수로 넣으면 그 값을 씁니다.
+`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PRICES_DIR`를 환경 변수로 넣으면 그 값을 씁니다.

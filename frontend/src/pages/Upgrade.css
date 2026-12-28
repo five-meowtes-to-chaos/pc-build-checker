@@ -105,6 +105,26 @@
   max-width: 320px;
 }
 
+.question {
+  max-width: 768px;
+  margin-top: 32px;
+}
+
+.question h2 {
+  margin: 0 0 12px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.question .pick-panel {
+  margin-top: 12px;
+}
+
+.question .upgrade-actions {
+  align-items: center;
+  margin-top: 0;
+}
+
 @media (max-width: 480px) {
   .upgrade-part {
     grid-template-columns: minmax(0, 1fr) auto;

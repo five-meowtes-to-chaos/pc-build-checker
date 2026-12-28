@@ -66,7 +66,28 @@ function purchase({ items, total, verdict, issues }, route) {
   return { route, partsTotal: total, fee: Math.round(total * 0.03), feeBasis: '판매액의 3%', malls }
 }
 
-function recommend({ purpose, budget, game }) {
+// 어떤 부품을 바꾸는지는 흉내 내지 않고, 용도마다 다른 질문을 준다. 답이 온 것은 다시 묻지 않는다
+function questionsOf(purpose, owned) {
+  const itemOf = (kind) => owned.find((item) => item.kind === kind)
+  const missing = (kind, name) =>
+    !itemOf(kind) && { code: 'NOT_IN_SCREENSHOT', kind, message: `${name} 스크린샷에 나오지 않아요. 알면 골라 주세요`, next: 'PICK_PART' }
+  const gpu = itemOf('GPU')
+  return {
+    GAME: () => [missing('PSU', '파워는'), missing('CASE', '케이스는')],
+    VIDEO: () => [
+      missing('COOLER', '쿨러는'),
+      !itemOf('RAM')?.customSpec?.ramType && { code: 'ASK_RAM_TYPE', kind: 'RAM', message: '램 종류를 골라 주세요', next: 'ASK_RAM_TYPE' },
+    ],
+    LOCAL_AI: () => [
+      gpu?.assumed && !gpu.unknown && { code: 'PICK_PRODUCT', kind: 'GPU', message: '내 제품을 골라 주세요. 모르면 가장 긴 제품으로 확인해요', next: 'PICK_PRODUCT' },
+      !itemOf('BOARD')?.customSpec?.formFactor && { code: 'ASK_BOARD_SIZE', kind: 'BOARD', message: '보드 크기를 골라 주세요', next: 'ASK_BOARD_SIZE' },
+    ],
+  }[purpose]().filter(Boolean)
+}
+
+function recommend({ purpose, budget, game, ownedItems }) {
+  const questions = ownedItems.length > 0 ? questionsOf(purpose, ownedItems) : []
+  if (questions.length > 0) return { result: 'NEED_INFO', options: [], minimumBudget: null, questions }
   const only = purpose === 'VIDEO' ? 'build-video' : game?.gameGroup === 'LIGHT' && 'build-light-game'
   if (budget !== null && budget < 1100000) return read('recommendation-impossible')
   if (only) {

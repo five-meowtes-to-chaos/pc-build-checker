@@ -103,6 +103,13 @@ function putItems(build, kind, sent) {
   }
 }
 
+// 공유와 "이 견적으로 시작하기"는 둘 다 사본을 만든다
+function copy(code, extra) {
+  const build = { ...getBuild(code), code: `c${Math.random().toString(36).slice(2, 11)}`, siblingCode: null, otherBrand: null, ...extra }
+  builds.set(build.code, build)
+  return build
+}
+
 async function answer(method, url, req) {
   const [resource, code, action, kind] = url.pathname.slice(1).split('/')
   const route = `${method} ${[resource, code && ':code', action].filter(Boolean).join('/')}`
@@ -127,7 +134,12 @@ async function answer(method, url, req) {
     case 'POST builds/:code/explanation':
       return code === 'k7Qm2XwP9a' ? read('explanation') : { revision: 1, body: '예시 설명이에요. 서버가 생기면 견적에 맞는 설명이 나와요.', factOk: true }
     case 'POST builds/:code/share':
-      return { code: 'p2Gs6NhW8v' }
+      return { code: copy(code, { readOnly: true, shared: { date: '2026-12-24', total: getBuild(code).total, checked: getBuild(code).purchase.open } }).code }
+    case 'POST builds/:code/copy': {
+      const { purchase: before } = getBuild(code)
+      const reason = before.missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED'
+      return copy(code, { revision: 1, readOnly: false, shared: null, purchase: { ...before, open: false, reason, unchecked: [] } })
+    }
     case 'POST builds/:code/purchases':
       return purchase(getBuild(code), (await json(req)).route)
     case 'GET parts': {

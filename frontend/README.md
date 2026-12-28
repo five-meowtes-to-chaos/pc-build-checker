@@ -31,7 +31,7 @@ npm run build   # 배포할 파일이 dist/에 생김
 | 덜 고름 | `/builds/f3Xb7KtP5z` |
 | 품절 | `/builds/w9Zc5MfR3x` |
 | 가벼운 게임 / 영상 편집 | `/builds/c8Rj4DyS6n` / `/builds/t5Lk9QxB4m` |
-| 공유용 | `/share/p2Gs6NhW8v` |
+| 공유용 (3만 원 오름) / 없는 링크 | `/share/p2Gs6NhW8v` / `/share/none` |
 | 구매가 열림 / 없는 견적 | `/builds/checked` / `/builds/none` |
 - 화면을 만들 때는 자기 파일의 `BlankPage`를 지우고 내용을 넣습니다.
 - 배포할 때는 없는 파일 주소를 모두 `index.html`로 보내야 `/share/...` 같은 주소를 바로 열 수 있습니다.

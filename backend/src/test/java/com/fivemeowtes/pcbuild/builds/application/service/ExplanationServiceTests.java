@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test;
 import com.fivemeowtes.pcbuild.builds.application.port.CheckPort;
 import com.fivemeowtes.pcbuild.builds.application.port.ExplanationWriterPort;
 import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
+import com.fivemeowtes.pcbuild.builds.application.port.RecommendPort;
+import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.ExplanationView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.PurchaseView;
@@ -48,9 +50,9 @@ class ExplanationServiceTests {
 	static final ListedPart GPU = new ListedPart(161, Kind.GPU, "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB", true,
 			new ItemPrice(1398920, DAY, false, "NORMAL", false), Map.of());
 
-	static final Build BUILD = Build.restore(7L, "k7Qm2XwP9a", null, null, "MANUAL", null, null, null, 3, null,
+	static final Build BUILD = Build.restore(7L, "k7Qm2XwP9a", null, null, null, null, "MANUAL", null, null, null, 3, null,
 			LocalDateTime.of(2026, 12, 29, 9, 0), LocalDateTime.of(2026, 12, 29, 9, 0),
-			List.of(new BuildItem(1L, Kind.GPU, 161L, 1, false, false, false, null, null)));
+			List.of(new BuildItem(1L, Kind.GPU, 161L, 1, false, false, false, null, null, null)));
 
 	static final String RIGHT = "그래픽카드는 RTX 5070 12GB로 1,398,920원이에요.";
 
@@ -151,7 +153,16 @@ class ExplanationServiceTests {
 		}
 
 		@Override
+		public String verdictReplacing(Build build, Map<Long, ListedPart> parts, BuildItem item, ListedPart replacement) {
+			return null;
+		}
+
+		@Override
 		public void record(Build build, String verdict, List<CheckView.Issue> issues, LocalDateTime now) {
+		}
+
+		@Override
+		public void copyLast(long fromBuildId, long toBuildId) {
 		}
 
 		@Override
@@ -166,10 +177,26 @@ class ExplanationServiceTests {
 
 	};
 
+	/** 직접 고른 견적이라 예상 성능이 없다 */
+	static final RecommendPort RECOMMENDS = new RecommendPort() {
+
+		@Override
+		public BuildView.Performance findPerformance(Map<String, Object> conditions, ListedPart gpu, ListedPart cpu) {
+			return null;
+		}
+
+		@Override
+		public BuildView.RamUpgrade findRamUpgrade(Map<String, Object> conditions, ListedPart gpu, ListedPart ram,
+				ListedPart cooler) {
+			return null;
+		}
+
+	};
+
 	final MemoryExplanations explanations = new MemoryExplanations();
 
 	ExplanationService service(FakeWriter writer) {
-		BuildViewAssembler views = new BuildViewAssembler(BUILDS, PARTS, CHECKS, explanations);
+		BuildViewAssembler views = new BuildViewAssembler(BUILDS, PARTS, CHECKS, RECOMMENDS, explanations);
 		Clock clock = Clock.fixed(Instant.parse("2026-12-29T03:00:00Z"), ZoneId.of("Asia/Seoul"));
 		return new ExplanationService(BUILDS, views, explanations, writer, clock);
 	}

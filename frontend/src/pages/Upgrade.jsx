@@ -1,3 +1,4 @@
+import { PageHead } from '../Demo.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { PartPicker, SpecForm } from '../ownedParts.jsx'
@@ -50,8 +51,7 @@ function Upload() {
 
   return (
     <main className="upgrade">
-      <Link to="/">홈으로</Link>
-      <h1 className="build-title">지금 쓰는 PC의 스크린샷 2장을 올려 주세요</h1>
+      <PageHead title="업그레이드" sub="지금 쓰는 PC의 스크린샷 2장을 올려 주세요" />
       <div className="upgrade-notice">
         <p>우리는 읽고 바로 지워요. 사진은 Google Gemini로 보내지고, Google이 서비스 개선에 쓸 수 있어요</p>
         <Link to="/pick">싫으면 직접 고르기</Link>

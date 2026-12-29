@@ -42,7 +42,7 @@ function verdictOf(kind, issues) {
   return ['FAIL', 'WARN'].find((verdict) => found.includes(verdict)) ?? 'PASS'
 }
 
-function Credits() {
+export function Credits() {
   return (
     <details className="check-credits">
       <summary>3D 모델 출처</summary>
@@ -106,7 +106,7 @@ function Parts({ code, build, issues, pictures }) {
   )
 }
 
-function Rulers({ dimensions, issues }) {
+export function Rulers({ dimensions, issues }) {
   const rows = RULERS.map(([label, check, actualOf, limitOf]) => ({
     label,
     actual: actualOf(dimensions),
@@ -182,6 +182,7 @@ function CheckRun({ code, onSwap, isSwapping, swapFailure }) {
     Promise.all([request(`/builds/${code}/check`, { method: 'POST', signal }), request(`/builds/${code}`, { signal })])
       .then(([checked, loaded]) => {
         setCheck(checked)
+        sessionStorage.setItem('check', JSON.stringify(checked)) // 내 견적의 치수 눈금이 쓴다
         setBuild(loaded)
       })
       .catch((error) => {

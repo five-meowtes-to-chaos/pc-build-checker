@@ -43,8 +43,17 @@ function verdictOf(items) {
 function check(build) {
   if (build.purchase.reason === 'INCOMPLETE') return { status: 409, error: 'INCOMPLETE' }
   const { code, revision, verdict, issues } = build
+  const dimensions = dimensionsOf(build)
+  const isFail = verdict === 'FAIL'
+  builds.set(code, { ...build, purchase: { ...build.purchase, open: !isFail, reason: isFail ? 'FAIL' : null } })
+  const stopAt = issues.find((issue) => issue.verdict === 'FAIL')?.step ?? null
+  return { code, revision, verdict, stopAt, issues: issues.map((issue) => ({ step: 'POWER_ON', ...issue })), dimensions }
+}
+
+// 진짜 서버에는 아직 없는 주소다. 간섭 확인을 누르기 전에도 3D를 그리려고 쓴다
+function dimensionsOf(build) {
   const sizes = read('dimensions')
-  const dimensions = Object.fromEntries(
+  return Object.fromEntries(
     build.items
       .filter(({ kind }) => !['CPU', 'STORAGE'].includes(kind))
       .map(({ kind, partId, customSpec, coolerType }) => [
@@ -52,10 +61,6 @@ function check(build) {
         { ...(kind === 'COOLER' && { type: coolerType ?? null }), ...(sizes[partId] ?? customSpec) },
       ]),
   )
-  const isFail = verdict === 'FAIL'
-  builds.set(code, { ...build, purchase: { ...build.purchase, open: !isFail, reason: isFail ? 'FAIL' : null } })
-  const stopAt = issues.find((issue) => issue.verdict === 'FAIL')?.step ?? null
-  return { code, revision, verdict, stopAt, issues: issues.map((issue) => ({ step: 'POWER_ON', ...issue })), dimensions }
 }
 
 // 간섭 확인을 마쳐 구매가 열린 견적. S7을 바로 보려고 쓴다
@@ -234,11 +239,23 @@ async function answer(method, url, req) {
       builds.set(build.code, build)
       return build
     }
+    // 진짜 서버에는 없는 시연용 주소다. 시연 조합의 처음 상태와, 덱에서 견적을 만드는 주소다
+    case 'GET demos/:code':
+      return samples.has(code) ? read(samples.get(code)) : undefined
+    case 'POST decks': {
+      const saved = await json(req)
+      const { missing } = saved.purchase
+      const build = { ...saved, code: `d${Math.random().toString(36).slice(2, 11)}`, revision: 1, readOnly: false, shared: null, siblingCode: null, otherBrand: null, explanation: null, purchase: { open: false, reason: missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED', missing, unchecked: [] } }
+      builds.set(build.code, build)
+      return build
+    }
     case 'GET builds/:code':
       return getBuild(code)
     case 'PUT builds/:code/items':
       builds.set(code, putItems(getBuild(code), kind, (await json(req)).items))
       return getBuild(code)
+    case 'GET builds/:code/dimensions':
+      return dimensionsOf(getBuild(code))
     case 'POST builds/:code/check':
       return check(getBuild(code))
     case 'POST builds/:code/explanation':

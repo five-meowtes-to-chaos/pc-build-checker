@@ -1,3 +1,4 @@
+import { PageHead, Thumb } from '../Demo.jsx'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { describe, Issues, Item, Pill, won } from '../parts.jsx'
@@ -67,12 +68,7 @@ function ShareView({ code }) {
 
   return (
     <main className="share">
-      <Link to="/">홈으로</Link>
-      <h1 className="build-title">{build.name ?? '공유받은 견적'}</h1>
-      <p className="build-sub">
-        {conditions && `${describe(conditions)} · `}
-        {month}월 {day}일에 공유
-      </p>
+      <PageHead title={build.name ?? '공유받은 견적'} sub={`${conditions ? `${describe(conditions)} · ` : ''}${month}월 ${day}일에 공유`} />
 
       <section className="share-summary" aria-label="요약">
         <p className="share-total">
@@ -100,7 +96,7 @@ function ShareView({ code }) {
       <h2>부품</h2>
       <ul className="build-items">
         {items.map((item, index) => (
-          <Item key={`${item.kind}-${index}`} item={item} />
+          <Item key={`${item.kind}-${index}`} item={item}><Thumb kind={item.kind} /></Item>
         ))}
       </ul>
     </main>

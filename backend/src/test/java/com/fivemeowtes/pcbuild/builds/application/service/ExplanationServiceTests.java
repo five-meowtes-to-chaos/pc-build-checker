@@ -20,6 +20,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import com.fivemeowtes.pcbuild.builds.application.port.CheckPort;
 import com.fivemeowtes.pcbuild.builds.application.port.ExplanationWriterPort;
@@ -193,12 +197,30 @@ class ExplanationServiceTests {
 
 	};
 
+	/** 트랜잭션을 흉내만 낸다 */
+	static final PlatformTransactionManager TRANSACTIONS = new PlatformTransactionManager() {
+
+		@Override
+		public TransactionStatus getTransaction(TransactionDefinition definition) {
+			return new SimpleTransactionStatus();
+		}
+
+		@Override
+		public void commit(TransactionStatus status) {
+		}
+
+		@Override
+		public void rollback(TransactionStatus status) {
+		}
+
+	};
+
 	final MemoryExplanations explanations = new MemoryExplanations();
 
 	ExplanationService service(FakeWriter writer) {
 		BuildViewAssembler views = new BuildViewAssembler(BUILDS, PARTS, CHECKS, RECOMMENDS, explanations);
 		Clock clock = Clock.fixed(Instant.parse("2026-12-29T03:00:00Z"), ZoneId.of("Asia/Seoul"));
-		return new ExplanationService(BUILDS, views, explanations, writer, clock);
+		return new ExplanationService(BUILDS, views, explanations, writer, clock, TRANSACTIONS);
 	}
 
 	@Test
@@ -233,6 +255,14 @@ class ExplanationServiceTests {
 	void 한_번_답이_없으면_다시_묻는다() {
 		FakeWriter writer = new FakeWriter(null, RIGHT);
 		assertEquals(RIGHT, service(writer).explain(BUILD.getCode()).body());
+	}
+
+	@Test
+	void 틀린_뒤에_답이_없으면_숨기지_않고_503이다() {
+		DomainException e = assertThrows(DomainException.class,
+				() -> service(new FakeWriter(WRONG, null)).explain(BUILD.getCode()));
+		assertEquals("AI_UNAVAILABLE", e.error());
+		assertTrue(explanations.saved.isEmpty());
 	}
 
 	@Test

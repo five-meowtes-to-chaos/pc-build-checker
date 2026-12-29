@@ -20,6 +20,12 @@ function judge(items) {
     {
       check: 'GPU_LENGTH',
       verdict: 'FAIL',
+      step: 'GPU',
+      kinds: ['GPU', 'CASE'],
+      actual: 338,
+      limit,
+      over,
+      unit: 'mm',
       message: `그래픽카드가 케이스보다 ${over}mm 길어요`,
       fixes: [
         { kind: 'GPU', partId: 161, name: 'GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB', priceDiff: -63000, verdictAfter: 'PASS' },
@@ -33,7 +39,32 @@ function verdictOf(items) {
   return judge(items).length > 0 ? 'FAIL' : 'PASS'
 }
 
-// 간섭 확인을 마쳐 구매가 열린 견적. S6이 생기기 전에 S7을 보려고 쓴다
+// 간섭 확인 (API 초안 3-5). 판정은 견적에 있는 것을 그대로 쓰고, 3D가 쓸 치수를 붙인다. dimensions.json에 없는 부품은 치수를 모르는 것으로 둔다
+function check(build) {
+  if (build.readOnly) return { status: 409, error: 'READ_ONLY' }
+  if (build.purchase.reason === 'INCOMPLETE') return { status: 409, error: 'INCOMPLETE' }
+  const { code, revision, verdict, issues } = build
+  const dimensions = dimensionsOf(build)
+  const isFail = verdict === 'FAIL'
+  builds.set(code, { ...build, purchase: { ...build.purchase, open: !isFail, reason: isFail ? 'FAIL' : null } })
+  const stopAt = issues.find((issue) => issue.verdict === 'FAIL')?.step ?? null
+  return { code, revision, verdict, stopAt, issues: issues.map((issue) => ({ step: 'POWER_ON', ...issue })), dimensions }
+}
+
+// 진짜 서버에는 아직 없는 주소다. 간섭 확인을 누르기 전에도 3D를 그리려고 쓴다
+function dimensionsOf(build) {
+  const sizes = read('dimensions')
+  return Object.fromEntries(
+    build.items
+      .filter(({ kind }) => !['CPU', 'STORAGE'].includes(kind))
+      .map(({ kind, partId, customSpec, coolerType }) => [
+        kind,
+        { ...(kind === 'COOLER' && { type: coolerType ?? null }), ...(sizes[partId] ?? customSpec) },
+      ]),
+  )
+}
+
+// 간섭 확인을 마쳐 구매가 열린 견적. S7을 바로 보려고 쓴다
 function checkedBuild() {
   const basic = read('build-basic')
   const items = basic.items.map((item) =>
@@ -209,15 +240,35 @@ async function answer(method, url, req) {
       builds.set(build.code, build)
       return build
     }
+    // 진짜 서버에는 없는 시연용 주소다. 시연 조합의 처음 상태와, 덱에서 견적을 만드는 주소다
+    case 'GET demos/:code':
+      return samples.has(code) ? read(samples.get(code)) : undefined
+    case 'POST decks': {
+      const saved = await json(req)
+      const { missing } = saved.purchase
+      const build = { ...saved, code: `d${Math.random().toString(36).slice(2, 11)}`, revision: 1, readOnly: false, shared: null, siblingCode: null, otherBrand: null, explanation: null, purchase: { open: false, reason: missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED', missing, unchecked: [] } }
+      builds.set(build.code, build)
+      return build
+    }
     case 'GET builds/:code':
       return getBuild(code)
     case 'PUT builds/:code/items':
       builds.set(code, putItems(getBuild(code), kind, (await json(req)).items))
       return getBuild(code)
+    case 'GET builds/:code/dimensions':
+      return dimensionsOf(getBuild(code))
+    case 'POST builds/:code/check':
+      return check(getBuild(code))
     case 'POST builds/:code/explanation':
       return code === 'k7Qm2XwP9a' ? read('explanation') : { revision: 1, body: '예시 설명이에요. 서버가 생기면 견적에 맞는 설명이 나와요.', factOk: true }
     case 'POST builds/:code/share':
-      return { code: copy(code, { readOnly: true, shared: { date: '2026-12-24', total: getBuild(code).total, checked: getBuild(code).purchase.open } }).code }
+      return {
+        code: copy(code, {
+          readOnly: true,
+          shared: { date: '2026-12-24', total: getBuild(code).total, checked: [null, 'FAIL'].includes(getBuild(code).purchase.reason) },
+          purchase: { ...getBuild(code).purchase, open: false, reason: 'SHARED' },
+        }).code,
+      }
     case 'POST builds/:code/copy': {
       const { purchase: before } = getBuild(code)
       const reason = before.missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED'
@@ -253,7 +304,7 @@ export default {
   configureServer(server) {
     server.middlewares.use('/api', async (req, res) => {
       const body = await answer(req.method, new URL(req.url, 'http://mock'), req)
-      res.statusCode = body ? 200 : 404
+      res.statusCode = body ? (body.status ?? 200) : 404
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify(body ?? { error: 'NOT_FOUND' }))
     })

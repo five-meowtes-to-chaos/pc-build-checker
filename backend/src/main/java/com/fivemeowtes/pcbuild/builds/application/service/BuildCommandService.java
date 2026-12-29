@@ -34,6 +34,8 @@ import com.fivemeowtes.pcbuild.common.domain.Kind;
 @Transactional
 class BuildCommandService implements BuildCommandUseCase {
 
+	static final String INCOMPLETE_MESSAGE = "부품 8종을 모두 골라 주세요";
+
 	private static final String CODE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 	/** 3D로 보내는 치수 (API 초안 3-5) */
@@ -114,19 +116,37 @@ class BuildCommandService implements BuildCommandUseCase {
 
 	@Override
 	public BuildView replaceItems(ReplaceItemsCommand command) {
-		Build build = builds.findByCodeForUpdate(command.code())
-			.orElseThrow(() -> DomainException.notFound("없는 견적이에요"));
+		Build build = findForUpdate(command.code());
 		build.checkEditable();
 		build.replaceItems(command.kind(), toItems(command), LocalDateTime.now(clock));
 		return views.toView(builds.save(build));
 	}
 
+	/** 옮기는 동안 부품과 확인 기록이 바뀌지 않게 견적을 잠근다. 이미 공유된 견적이면 그 주소를 그대로 준다. */
+	@Override
+	public String share(String code) {
+		Build build = findForUpdate(code);
+		if (build.isReadOnly()) {
+			return code;
+		}
+		Build shared = builds.save(build.share(newCode(), parts.findParts(build.partIds()), LocalDateTime.now(clock)));
+		checks.copyLast(build.getId(), shared.getId());
+		return shared.getCode();
+	}
+
+	@Override
+	public BuildView copy(String code) {
+		return views.toView(builds.save(findForUpdate(code).startFrom(newCode(), LocalDateTime.now(clock))));
+	}
+
 	/** 판정하는 동안 부품이 바뀌지 않게 견적을 잠근다. */
 	@Override
 	public CheckView check(String code) {
-		Build build = builds.findByCodeForUpdate(code).orElseThrow(() -> DomainException.notFound("없는 견적이에요"));
+		Build build = findForUpdate(code);
+		// 받은 사람이 눌러 공유할 때의 결과가 바뀌지 않게 한다 (API 초안 3-5)
+		build.checkEditable();
 		if (!build.missingKinds().isEmpty()) {
-			throw DomainException.conflict("INCOMPLETE", "부품 8종을 모두 골라 주세요");
+			throw DomainException.conflict("INCOMPLETE", INCOMPLETE_MESSAGE);
 		}
 		Map<Long, ListedPart> found = parts.findParts(build.partIds());
 		CheckPort.Judged judged = checks.judge(build, found);
@@ -137,7 +157,11 @@ class BuildCommandService implements BuildCommandUseCase {
 				dimensions(build, found));
 	}
 
-	private static Map<Kind, Map<String, Object>> dimensions(Build build, Map<Long, ListedPart> found) {
+	private Build findForUpdate(String code) {
+		return builds.findByCodeForUpdate(code).orElseThrow(() -> DomainException.notFound("없는 견적이에요"));
+	}
+
+	static Map<Kind, Map<String, Object>> dimensions(Build build, Map<Long, ListedPart> found) {
 		Map<Kind, Map<String, Object>> all = new EnumMap<>(Kind.class);
 		for (BuildItem item : build.getItems()) {
 			if (!DIMENSIONS.containsKey(item.kind())) {

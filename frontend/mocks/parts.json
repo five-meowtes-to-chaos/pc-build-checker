@@ -12,6 +12,7 @@
   { "partId": 48, "kind": "CASE", "name": "3RSYS R120 블랙", "amount": 29000 },
   { "partId": 49, "kind": "CASE", "name": "DAVEN 아쿠아 마린보이 블랙", "amount": 33000 },
   { "partId": 53, "kind": "CASE", "name": "DAVEN D7 Mesh 세븐팬 블랙", "amount": 48000, "spec": { "maxBoard": "ATX", "gpuMaxMm": 400, "frontType": "MESH" } },
+  { "partId": 54, "kind": "CASE", "name": "darkFlash DRX90 AERO MESH RGB 블랙", "amount": 54000 },
   { "partId": 95, "kind": "GPU", "name": "GIGABYTE 지포스 RTX 5060 WINDFORCE MAX OC D7 8GB 제이씨현", "amount": 668000 },
   { "partId": 161, "kind": "GPU", "name": "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB", "amount": 1400000 },
   { "partId": 186, "kind": "GPU", "name": "갤럭시 GALAX 지포스 RTX 5070 BLACK OC D7 12GB", "amount": 1421000 },

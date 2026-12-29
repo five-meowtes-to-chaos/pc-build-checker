@@ -22,7 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
-/** 간섭 확인 (#42). 부품과 가격은 시험용으로 지어낸 값이다. */
+import jakarta.persistence.EntityManager;
+
+/** 간섭 확인 (#42), 구매 (#43), 공유 (#39). 부품과 가격은 시험용으로 지어낸 값이다. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -36,6 +38,9 @@ class CheckApiTests {
 
 	@Autowired
 	JdbcTemplate jdbc;
+
+	@Autowired
+	EntityManager entities;
 
 	/** 모두 통과하는 견적 하나와, 그래픽카드와 케이스를 바꿔 볼 후보 */
 	@BeforeEach
@@ -177,6 +182,202 @@ class CheckApiTests {
 		assertThat(read(get("/api/parts?kind=GPU&build=" + code), "$.parts[*].verdictInBuild")).isEqualTo(List.of("PASS", "FAIL"));
 		assertThat(read(get("/api/parts?kind=GPU"), "$.parts[0].verdictInBuild")).isNull();
 		assertThat(get("/api/parts?kind=GPU&build=nothing123")).hasStatus(404);
+	}
+
+	// ---------- 구매 (#43) ----------
+
+	@Test
+	void 부품만_사면_싼_쇼핑몰부터_주고_수수료는_판매액의_3퍼센트다() {
+		String code = checkedBuild();
+		jdbc.update("UPDATE part SET danawa_pcode = '123', pack_qty = 2 WHERE id = 3");
+		jdbc.update("UPDATE part_price SET unit_price = NULL, sold_out = TRUE WHERE part_id = 7");
+		jdbc.update("INSERT INTO part_price (part_id, price_date, unit_price, collected_at) VALUES (7, ?, 39999, NOW())", TODAY.minusDays(1));
+		jdbc.update("INSERT INTO mall_offer (part_id, mall_name, unit_price, shipping_fee, collected_at) VALUES (3, '비싼 곳', 52000, 0, NOW()), (3, '싼 곳', 50000, NULL, NOW())");
+
+		MvcTestResult result = purchase(code, "{\"route\": \"PARTS\"}");
+		// 램은 낱개 2개 × 2세트다: 200,000 + 100,000 + 400,000 + 90,000 + 80,000 + 20,000 + 39,999 + 900,000
+		assertThat(readMap(result, "$")).containsEntry("partsTotal", 1_829_999).containsEntry("fee", 54_899)
+			.containsEntry("feeBasis", "판매액의 3%").doesNotContainKey("check");
+		assertThat(read(result, "$.malls[2]")).isEqualTo(JsonPath.read("""
+				{"partId": 3, "productUrl": "https://prod.danawa.com/info/?pcode=123", "offers": [
+				  {"mallName": "싼 곳", "amount": 200000, "shippingFee": null},
+				  {"mallName": "비싼 곳", "amount": 208000, "shippingFee": 0}]}
+				""", "$"));
+		// 품절이면 살 수 있는 곳을 주지 않는다
+		assertThat(readMap(result, "$.malls[6]")).containsEntry("partId", 7).containsEntry("productUrl", null).containsEntry("offers", List.of());
+		assertThat(jdbc.queryForMap("SELECT route, fee, check_run_id = (SELECT MAX(id) FROM check_run) AS same_check FROM purchase_demo"))
+			.containsEntry("route", "PARTS").containsEntry("fee", 54_899).containsEntry("same_check", 1L);
+	}
+
+	@Test
+	void 조립을_맡기면_간섭_확인_결과가_함께_넘어간다() {
+		String code = checkedBuild();
+		put(code, "PSU", "{\"unknown\": true, \"owned\": true}");
+		MvcTestResult check = check(code);
+		MvcTestResult result = purchase(code, "{\"route\": \"ASSEMBLY\"}");
+		assertThat(readMap(result, "$")).containsEntry("fee", 5000).containsEntry("feeBasis", "조립 확정 건당 5,000원").doesNotContainKey("malls");
+		assertThat(read(result, "$.check")).isEqualTo(read(check, "$"));
+		// 몰라서 확인하지 못한 항목은 구매 직전에 다시 보여 준다
+		assertThat((List<String>) read(get("/api/builds/" + code), "$.purchase.unchecked")).contains("파워 용량을 몰라 확인하지 못했어요");
+	}
+
+	@Test
+	void 확인하지_않았거나_바꿨거나_불가면_구매가_열리지_않는다() {
+		String code = buildWith(9);
+		assertClosed(code, "간섭 확인을 먼저 해 주세요");
+		check(code);
+		put(code, "GPU", "{\"partId\": 10}");
+		assertClosed(code, "부품이 바뀌었어요. 간섭 확인을 다시 해 주세요");
+		check(code);
+		assertClosed(code, "안 맞는 부품이 있어서 구매할 수 없어요");
+		put(code, "GPU", "");
+		assertClosed(code, "부품 8종을 모두 골라 주세요");
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_demo", Integer.class)).isZero();
+	}
+
+	@Test
+	void 공유된_견적은_간섭_확인을_통과했어도_구매가_열리지_않는다() {
+		String code = checkedBuild();
+		assertThat(read(get("/api/builds/" + code), "$.purchase.open")).isEqualTo(true);
+		jdbc.update("UPDATE build SET shared_at = NOW() WHERE code = ?", code);
+		entities.clear(); // jdbc로 바꾼 값을 다시 읽게 한다
+		assertThat(readMap(get("/api/builds/" + code), "$.purchase")).containsEntry("open", false).containsEntry("reason", "SHARED");
+		assertClosed(code, "공유된 견적은 구매할 수 없어요. 이 견적으로 새로 시작해 주세요");
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_demo", Integer.class)).isZero();
+	}
+
+	@Test
+	void 없는_갈래나_없는_견적은_받지_않는다() {
+		String code = checkedBuild();
+		for (String body : List.of("{}", "{\"route\": \"GIFT\"}", "")) {
+			assertThat(read(purchase(code, body), "$.error")).isEqualTo("BAD_INPUT");
+		}
+		assertThat(purchase("nothing123", "{\"route\": \"PARTS\"}")).hasStatus(404);
+	}
+
+	// ---------- 공유 (#39) ----------
+
+	@Test
+	void 공유하면_읽기_전용_사본이_생기고_원래_견적을_고쳐도_그대로다() {
+		String code = checkedBuild();
+		String shared = share(code);
+		assertThat(shared).isNotEqualTo(code).matches("[A-Za-z0-9]{10}");
+		put(code, "GPU", "{\"partId\": 10}");
+
+		MvcTestResult build = get("/api/builds/" + shared);
+		assertThat(readMap(build, "$")).containsEntry("readOnly", true).containsEntry("verdict", "PASS");
+		assertThat(read(build, "$.items[7].partId")).isEqualTo(9);
+		assertThat(readMap(build, "$.shared")).isEqualTo(Map.of("date", TODAY.toString(), "total", 1_630_000, "checked", true));
+		assertThat(readMap(build, "$.purchase")).containsEntry("reason", "SHARED");
+		assertThat(read(get("/api/builds/" + code), "$.shared")).isNull();
+		assertThat(share(shared)).isEqualTo(shared);
+		assertThat(mvc.post().uri("/api/builds/nothing123/share").exchange()).hasStatus(404);
+	}
+
+	@Test
+	void 공유한_뒤_가격이_바뀌면_공유한_날_총액과_달라진다() {
+		String shared = share(buildWith(9));
+		jdbc.update("UPDATE part_price SET unit_price = 930000 WHERE part_id = 9");
+		MvcTestResult build = get("/api/builds/" + shared);
+		assertThat((int) read(build, "$.total") - (int) read(build, "$.shared.total")).isEqualTo(30_000);
+	}
+
+	@Test
+	void 간섭_확인_기록은_원래_값_그대로_옮기고_새로_기록하지_못한다() {
+		String code = buildWith(10);
+		assertThat(checkedOf(share(code))).isEqualTo(false);
+		check(code);
+		String failed = share(code);
+		// 불가가 나왔어도 확인은 한 것이다
+		assertThat(checkedOf(failed)).isEqualTo(true);
+		assertThat(read(get("/api/builds/" + failed), "$.verdict")).isEqualTo("FAIL");
+		put(code, "GPU", "{\"partId\": 9}");
+		assertThat(checkedOf(share(code))).isEqualTo(false);
+
+		assertThat(jdbc.queryForObject("""
+				SELECT COUNT(*) FROM check_run copied JOIN build b ON b.id = copied.build_id AND b.code = ?
+				JOIN check_run origin ON origin.build_id = b.origin_build_id
+				WHERE copied.revision = origin.revision AND copied.verdict = origin.verdict AND copied.created_at = origin.created_at
+				  AND copied.issues = origin.issues AND copied.revision = b.revision
+				""", Integer.class, failed)).isEqualTo(1);
+		MvcTestResult again = check(failed);
+		assertThat(again).hasStatus(409);
+		assertThat(read(again, "$.error")).isEqualTo("READ_ONLY");
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM check_run r JOIN build b ON b.id = r.build_id WHERE b.code = ?", Integer.class, failed)).isEqualTo(1);
+	}
+
+	@Test
+	void 이_견적으로_시작하면_고칠_수_있고_확인_전인_새_견적이_생긴다() {
+		String shared = share(checkedBuild());
+		MvcTestResult started = mvc.post().uri("/api/builds/{code}/copy", shared).exchange();
+		String code = (String) read(started, "$.code");
+		assertThat(code).isNotEqualTo(shared);
+		assertThat(readMap(started, "$")).containsEntry("readOnly", false).containsEntry("revision", 1).containsEntry("shared", null);
+		assertThat(read(started, "$.purchase.reason")).isEqualTo("NOT_CHECKED");
+		assertThat(read(started, "$.items[*].partId")).isEqualTo(read(get("/api/builds/" + shared), "$.items[*].partId"));
+		put(code, "GPU", "{\"partId\": 10}");
+		check(code);
+		assertThat(read(get("/api/builds/" + shared), "$.items[7].partId")).isEqualTo(9);
+		assertThat(mvc.post().uri("/api/builds/nothing123/copy").exchange()).hasStatus(404);
+	}
+
+	@Test
+	void 품절이면_판정이_나빠지지_않는_가장_싼_대체품을_준다() {
+		String shared = share(checkedBuild());
+		assertThat(readMap(get("/api/builds/" + shared), "$.items[7]")).doesNotContainKey("substitute");
+		soldOut(9, 900_000);
+		// 10번은 케이스에 안 들어가고, 14번은 들어가지만 다른 칩셋이다
+		part(14, "GPU", 500_000);
+		jdbc.update("INSERT INTO gpu_spec (part_id, chipset_id, model_name, length_mm, thick_mm, height_mm, recommended_psu_w) VALUES (14, 2, 'e', 240, 40, 120, 500)");
+		assertThat(readMap(get("/api/builds/" + shared), "$.items[7]")).containsEntry("substitute", null);
+		part(15, "GPU", 980_000);
+		jdbc.update("INSERT INTO gpu_spec (part_id, chipset_id, model_name, length_mm, thick_mm, height_mm, recommended_psu_w) VALUES (15, 1, 'f', 240, 40, 120, 650)");
+		MvcTestResult build = get("/api/builds/" + shared);
+		assertThat(read(build, "$.items[7].price.soldOut")).isEqualTo(true);
+		assertThat(readMap(build, "$.items[7].substitute")).isEqualTo(Map.of("partId", 15, "name", "시험 15", "amount", 980_000,
+				"priceDiff", 80_000, "verdictAfter", "PASS"));
+	}
+
+	@Test
+	void 대체품은_개수를_그대로_두고_그_부품_하나만_바꿔_본다() {
+		String code = checkedBuild();
+		put(code, "STORAGE", "{\"partId\": 4}, {\"partId\": 4, \"owned\": true}");
+		part(16, "RAM", 110_000);
+		jdbc.update("INSERT INTO ram_spec (part_id, ram_type, total_gb, sticks, speed_mhz, height_mm) VALUES (16, 'DDR5', 16, 2, 5600, 32)");
+		soldOut(3, 100_000);
+		// 16GB 두 세트라서 하나로 세면 램이 모자라 주의가 된다
+		assertThat(readMap(get("/api/builds/" + code), "$.items[2].substitute")).containsEntry("partId", 16)
+			.containsEntry("amount", 220_000).containsEntry("priceDiff", 20_000).containsEntry("verdictAfter", "PASS");
+	}
+
+	String share(String code) {
+		return (String) read(mvc.post().uri("/api/builds/{code}/share", code).exchange(), "$.code");
+	}
+
+	Object checkedOf(String shared) {
+		return read(get("/api/builds/" + shared), "$.shared.checked");
+	}
+
+	void soldOut(long partId, int lastPrice) {
+		jdbc.update("UPDATE part_price SET unit_price = NULL, sold_out = TRUE WHERE part_id = ?", partId);
+		jdbc.update("INSERT INTO part_price (part_id, price_date, unit_price, collected_at) VALUES (?, ?, ?, NOW())", partId, TODAY.minusDays(1), lastPrice);
+	}
+
+	String checkedBuild() {
+		String code = buildWith(9);
+		put(code, "RAM", "{\"partId\": 3, \"quantity\": 2}");
+		assertThat(read(check(code), "$.verdict")).isEqualTo("PASS");
+		return code;
+	}
+
+	void assertClosed(String code, String message) {
+		MvcTestResult result = purchase(code, "{\"route\": \"PARTS\"}");
+		assertThat(result).hasStatus(409);
+		assertThat(readMap(result, "$")).isEqualTo(Map.of("error", "PURCHASE_CLOSED", "message", message));
+	}
+
+	MvcTestResult purchase(String code, String body) {
+		return mvc.post().uri("/api/builds/{code}/purchases", code).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
 	}
 
 	// ---------- 도우미 ----------

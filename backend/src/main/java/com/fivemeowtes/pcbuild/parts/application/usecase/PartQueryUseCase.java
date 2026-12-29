@@ -14,6 +14,9 @@ public interface PartQueryUseCase {
 	/** 없는 번호는 빼고 준다. */
 	List<PartView> findPartsByIds(Collection<Long> ids);
 
+	/** 파는 곳을 싼 것부터 준다. 없는 번호는 빼고 준다. */
+	List<PartMallsView> findMalls(Collection<Long> ids);
+
 	PricesView findPrices(long partId, int days);
 
 }

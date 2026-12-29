@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.fivemeowtes.pcbuild.builds.application.port.ExplanationWriterPort;
 import com.fivemeowtes.pcbuild.builds.application.port.ExplanationWriterPort.WriteFailedException;
@@ -25,7 +27,8 @@ import com.fivemeowtes.pcbuild.builds.domain.repository.ExplanationRepository;
 import com.fivemeowtes.pcbuild.common.domain.DomainException;
 
 /**
- * AI 설명 (API 초안 3-6, 05 P19). Gemini는 몇 초 걸려서 트랜잭션을 열어 둔 채 부르지 않는다.
+ * AI 설명 (API 초안 3-6, 05 P19). 견적과 사실은 짧은 읽기 트랜잭션 안에서 모으고(부품 목록이 지연 로딩이라),
+ * Gemini는 몇 초 걸려서 트랜잭션을 닫은 뒤에 부른다.
  * 틀리면 한 번 다시 쓰고, 또 틀리면 설명만 숨긴다. 판정과 숫자는 견적 읽기에서 그대로 나온다.
  */
 @Service
@@ -44,39 +47,57 @@ class ExplanationService implements ExplanationUseCase {
 
 	private final Clock clock;
 
+	private final TransactionTemplate readOnly;
+
 	ExplanationService(BuildRepository builds, BuildViewAssembler views, ExplanationRepository explanations,
-			ExplanationWriterPort writer, Clock clock) {
+			ExplanationWriterPort writer, Clock clock, PlatformTransactionManager transactions) {
 		this.builds = builds;
 		this.views = views;
 		this.explanations = explanations;
 		this.writer = writer;
 		this.clock = clock;
+		this.readOnly = new TransactionTemplate(transactions);
+		this.readOnly.setReadOnly(true);
+	}
+
+	/** 트랜잭션 안에서 읽은 것. 저장된 설명이 있으면 facts는 null */
+	private record Loaded(long buildId, int revision, Explanation saved, ExplanationFacts facts) {
 	}
 
 	@Override
 	public ExplanationView explain(String code) {
-		Build build = builds.findByCode(code).orElseThrow(() -> DomainException.notFound("없는 견적이에요"));
-		// Gemini 하루 한도를 아끼려고 같은 번호의 설명은 다시 쓰지 않는다 (API 초안 3-6)
-		var saved = explanations.find(build.getId(), build.getRevision());
-		if (saved.isPresent()) {
-			return toView(saved.get());
+		Loaded loaded = readOnly.execute(status -> load(code));
+		if (loaded.saved() != null) {
+			return toView(loaded.saved());
 		}
-		ExplanationFacts facts = factsOf(views.toView(build));
-		Explanation written = write(build.getRevision(), facts);
-		explanations.saveIfAbsent(build.getId(), written, LocalDateTime.now(clock));
-		return toView(explanations.find(build.getId(), build.getRevision()).orElse(written));
+		Explanation written = write(loaded.revision(), loaded.facts());
+		explanations.saveIfAbsent(loaded.buildId(), written, LocalDateTime.now(clock));
+		return toView(explanations.find(loaded.buildId(), loaded.revision()).orElse(written));
 	}
 
-	/** 한도를 넘었거나 답이 없는 것도 한 번 다시 묻는다. 두 번 다 답이 없으면 저장하지 않고 503 */
+	private Loaded load(String code) {
+		Build build = builds.findByCode(code).orElseThrow(() -> DomainException.notFound("없는 견적이에요"));
+		// Gemini 하루 한도를 아끼려고 같은 번호의 설명은 다시 쓰지 않는다 (API 초안 3-6)
+		Explanation saved = explanations.find(build.getId(), build.getRevision()).orElse(null);
+		ExplanationFacts facts = saved == null ? factsOf(views.toView(build)) : null;
+		return new Loaded(build.getId(), build.getRevision(), saved, facts);
+	}
+
+	/**
+	 * 틀리면 한 번 다시 쓰고, 두 번 다 틀리면 숨긴다 (05 P19).
+	 * 한 번이라도 답이 없었으면 두 번 다 틀린 것이 아니라서 저장하지 않고 503을 준다. 다음에 다시 쓸 수 있다.
+	 */
 	private Explanation write(int revision, ExplanationFacts facts) {
 		List<FactChecker.Mismatch> mistakes = List.of();
 		Explanation last = null;
+		boolean noAnswer = false;
 		for (int i = 0; i < TRIES; i++) {
 			Written answer;
 			try {
 				answer = writer.write(facts, mistakes);
 			}
 			catch (WriteFailedException e) {
+				noAnswer = true;
 				continue;
 			}
 			mistakes = FactChecker.check(answer.body(), facts);
@@ -85,7 +106,7 @@ class ExplanationService implements ExplanationUseCase {
 				return last;
 			}
 		}
-		if (last == null) {
+		if (last == null || noAnswer) {
 			throw DomainException.unavailable("AI_UNAVAILABLE", "지금은 설명을 만들 수 없어요. 견적은 그대로 쓸 수 있어요");
 		}
 		return last;

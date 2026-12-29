@@ -5,6 +5,7 @@ import static com.fivemeowtes.pcbuild.common.domain.DomainException.badInput;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +27,7 @@ import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
 import com.fivemeowtes.pcbuild.builds.domain.model.ItemRules;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
+import com.fivemeowtes.pcbuild.builds.domain.model.Upgrade;
 import com.fivemeowtes.pcbuild.builds.domain.repository.BuildRepository;
 import com.fivemeowtes.pcbuild.common.domain.DomainException;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
@@ -105,13 +107,33 @@ class BuildCommandService implements BuildCommandUseCase {
 
 	private Build toBuild(RecommendedBuilds recommended, RecommendedBuilds.Choice choice) {
 		Map<Long, ListedPart> found = parts.findParts(choice.partIds());
-		List<BuildItem> items = choice.partIds()
+		List<BuildItem> items = new ArrayList<>(choice.partIds()
 			.stream()
 			.map(found::get)
 			.map(part -> BuildItem.listed(part.kind(), part, 1, false, false))
+			.toList());
+		if (choice.upgrade() != null) {
+			items.addAll(keptItems(choice.upgrade().kept()));
+		}
+		return Build.recommended(newCode(), choice.variant(), recommended.conditions(), toUpgrade(choice.upgrade()),
+				recommended.budget(), items, LocalDateTime.now(clock));
+	}
+
+	/** 쓰던 부품도 직접 고를 때와 같은 규칙으로 확인하고 담는다. */
+	private List<BuildItem> keptItems(List<RecommendedBuilds.Kept> kept) {
+		Map<Long, ListedPart> found = parts.findParts(kept.stream().map(RecommendedBuilds.Kept::partId).filter(Objects::nonNull).toList());
+		return kept.stream()
+			.map(item -> toItem(item.kind(), new ReplaceItemsCommand.Item(item.partId(), item.quantity(), true, item.assumed(),
+					item.unknown(), item.customName(), item.customSpec()), found))
 			.toList();
-		return Build.recommended(newCode(), choice.variant(), recommended.conditions(), recommended.budget(), items,
-				LocalDateTime.now(clock));
+	}
+
+	private static Upgrade toUpgrade(RecommendedBuilds.Upgrade upgrade) {
+		return upgrade == null ? null : new Upgrade(upgrade.replaced()
+			.stream()
+			.map(part -> new Upgrade.Replaced(part.kind(), part.ownedName(), part.reason(), part.message(), part.partId(),
+					part.alternatives().stream().map(other -> new Upgrade.Alternative(other.partId(), other.message())).toList()))
+			.toList(), upgrade.uncertain());
 	}
 
 	@Override

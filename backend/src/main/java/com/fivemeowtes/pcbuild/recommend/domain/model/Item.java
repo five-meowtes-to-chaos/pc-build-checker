@@ -12,15 +12,15 @@ import com.fivemeowtes.pcbuild.common.domain.Kind;
 public record Item(long partId, Kind kind, String name, int price, Map<String, Object> spec) {
 
 	public String text(String key) {
-		return (String) spec.get(key);
+		return spec.get(key) instanceof String text ? text : null;
 	}
 
 	public Integer number(String key) {
-		return spec.get(key) == null ? null : ((Number) spec.get(key)).intValue();
+		return spec.get(key) instanceof Number number ? (Integer) number.intValue() : null;
 	}
 
 	boolean has(String key, int value) {
-		return spec.get(key) != null && number(key) == value;
+		return number(key) != null && number(key) == value;
 	}
 
 	/** 그래픽카드면 16핀이 필요한가, 파워면 12V-2x6 케이블이 들어 있나. 단자를 모르는 그래픽카드는 케이블 없는 파워를 권하지 않게 16핀으로 본다 */

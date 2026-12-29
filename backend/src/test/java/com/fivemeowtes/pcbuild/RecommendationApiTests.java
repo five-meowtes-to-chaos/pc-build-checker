@@ -301,10 +301,164 @@ class RecommendationApiTests {
 			"{\"purpose\": \"GAME\", \"budget\": 1500000, \"game\": {\"gameGroup\": \"AAA\", \"targetFps\": 60}}",
 			"{\"purpose\": \"GAME\", \"budget\": 1500000, \"game\": {\"gameGroup\": \"AAA\", \"resolution\": \"FHD\", \"targetFps\": 100}}",
 			"{\"purpose\": \"GAME\", \"budget\": 1500000, \"game\": {\"gameGroup\": \"FPS\", \"resolution\": \"FHD\", \"targetFps\": 60, \"rayTracing\": true}}",
-			"{\"purpose\": \"VIDEO\", \"budget\": 1500000}",
-			"{\"purpose\": \"GAME\", \"budget\": 1500000, \"ownedItems\": [{\"kind\": \"PSU\", \"unknown\": true}], " + AAA_FHD_60 + "}" })
+			"{\"purpose\": \"VIDEO\", \"budget\": 1500000}" })
 	void 값이_틀리거나_아직_만들지_않은_용도면_BAD_INPUT이다(String body) {
 		assertError(post(body), 400, "BAD_INPUT");
+	}
+
+	// ---------- 업그레이드 (#35) ----------
+
+	static final String MY_CPU = "{\"kind\": \"CPU\", \"partId\": 31, \"quantity\": 1, \"owned\": true, \"assumed\": false}";
+
+	static final String MY_GPU = "{\"kind\": \"GPU\", \"partId\": 30, \"quantity\": 1, \"owned\": true, \"assumed\": true}";
+
+	static final String MY_BOARD = "{\"kind\": \"BOARD\", \"quantity\": 1, \"owned\": true, \"customName\": \"B360M\", \"customSpec\": {\"socket\": \"LGA1151v2\", \"ramType\": \"DDR4\", \"formFactor\": null}}";
+
+	static final String MY_RAM = "{\"kind\": \"RAM\", \"quantity\": 1, \"owned\": true, \"customName\": \"16.0GB\", \"customSpec\": {\"ramType\": \"DDR4\", \"totalGb\": 16}}";
+
+	static final String MY_PC = MY_CPU + ", " + MY_GPU + ", " + MY_BOARD + ", " + MY_RAM;
+
+	static final String UNKNOWN_PSU_AND_CASE = ", {\"kind\": \"PSU\", \"unknown\": true}, {\"kind\": \"CASE\", \"unknown\": true}";
+
+	void 옛_PC를_목록에_넣는다(double gpuFps, double cpuFps) {
+		jdbc.update("INSERT INTO gpu_chipset (id, name, brand, tier, vram_gb, power_w) VALUES (20, 'GTX 1660', 'NVIDIA', NULL, 6, 120)");
+		jdbc.update("INSERT INTO part (id, kind, name, for_sale) VALUES (30, 'GPU', 'GTX 1660', FALSE), (31, 'CPU', '인텔 코어i5-9400F', FALSE)");
+		jdbc.update("INSERT INTO gpu_spec (part_id, chipset_id, model_name, length_mm) VALUES (30, 20, 'GTX 1660', 280)");
+		jdbc.update("INSERT INTO cpu_spec (part_id, socket, ram_types, max_power_w) VALUES (31, 'LGA1151v2', 'DDR4', 65)");
+		jdbc.update("""
+				INSERT INTO gpu_fps (chipset_id, bench_game_id, resolution, avg_fps, is_estimated, source_name, source_url)
+				VALUES (20, 1, 'FHD', ?, TRUE, '시험', '시험')
+				""", gpuFps);
+		jdbc.update("""
+				INSERT INTO cpu_fps (part_id, bench_game_id, max_fps, is_estimated, source_name, source_url)
+				VALUES (31, 1, ?, FALSE, '시험', '시험')
+				""", cpuFps);
+	}
+
+	MvcTestResult upgrade(Integer budget, String ownedItems) {
+		return post("{\"purpose\": \"GAME\", \"budget\": " + budget + ", \"ownedItems\": [" + ownedItems + "], " + AAA_FHD_60 + "}");
+	}
+
+	@Test
+	void 업그레이드는_바꿀_부품만_사고_쓰던_부품과_함께_저장한다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		MvcTestResult result = upgrade(null, MY_PC + UNKNOWN_PSU_AND_CASE);
+		assertThat(result).hasStatusOk();
+		Map<String, Object> option = readMap(result, "$.options[0]");
+		assertThat(readMap(result, "$")).containsOnlyKeys("result", "options", "minimumBudget").containsEntry("result", "OK");
+		assertThat(option).containsEntry("variant", "ENOUGH").containsEntry("total", 500_000).containsEntry("diffFromBudget", null);
+		Map<String, Object> upgrade = readMap(result, "$.options[0].upgrade");
+		assertThat(upgrade).isEqualTo(Map.of("keep", List.of("CPU", "BOARD", "RAM", "STORAGE", "PSU", "COOLER", "CASE"), "replace",
+				List.of(Map.of("kind", "GPU", "ownedName", "GTX 1660", "reason", "PERFORMANCE", "message", "목표 60프레임에 모자라요",
+						"partId", 11, "name", "시험 그래픽카드 11", "amount", 500_000, "alternatives", List.of())),
+				"unknown", List.of("PSU", "CASE"), "uncertain",
+				List.of(Map.of("kind", "GPU", "message", "기준 근처라 확실하지 않아요"))));
+
+		MvcTestResult build = build(option.get("code"));
+		assertThat(readMap(build, "$")).containsEntry("total", 500_000).containsEntry("budget", null).containsEntry("verdict", "WARN");
+		assertThat(readMap(build, "$.upgrade")).isEqualTo(upgrade);
+		assertThat(read(build, "$.items[*].owned")).isEqualTo(List.of(true, true, true, true, true, true, true, false));
+		assertThat(readMap(build, "$.items[1]")).containsEntry("customName", "B360M");
+		assertThat(readMap(build, "$.items[3]")).containsEntry("customName", "쓰던 저장장치");
+		assertThat(readMap(build, "$.items[4]")).containsEntry("unknown", true);
+		assertThat(readMap(build, "$.performance")).containsEntry("value", 70).containsEntry("cpuFps", 100);
+		assertThat(readMap(build, "$.otherBrand")).containsEntry("brand", "AMD").containsEntry("total", 600_000);
+	}
+
+	@Test
+	void 업그레이드_견적의_부품을_바꾸면_바꾼_것도_지금_부품으로_보여_준다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		Object code = read(upgrade(null, MY_PC + UNKNOWN_PSU_AND_CASE), "$.options[0].code");
+		assertThat(readMap(put(code, "GPU", 10), "$.upgrade.replace[0]")).containsEntry("name", "시험 그래픽카드 10")
+			.containsEntry("amount", 300_000).containsEntry("ownedName", "GTX 1660");
+		assertThat(read(put(code, "PSU", 7), "$.upgrade.keep")).isEqualTo(List.of("CPU", "BOARD", "RAM", "STORAGE", "COOLER", "CASE"));
+		assertThat(read(build(code), "$.upgrade.unknown")).isEqualTo(List.of("CASE"));
+	}
+
+	@Test
+	void 공유하거나_새로_시작한_견적에도_바꾼_이유가_남는다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		Object code = read(upgrade(null, MY_PC + UNKNOWN_PSU_AND_CASE), "$.options[0].code");
+		Object upgrade = readMap(build(code), "$.upgrade");
+		Object shared = read(mvc.post().uri("/api/builds/{code}/share", code).exchange(), "$.code");
+		assertThat(readMap(build(shared), "$.upgrade")).isEqualTo(upgrade);
+		assertThat(readMap(mvc.post().uri("/api/builds/{code}/copy", shared).exchange(), "$.upgrade")).isEqualTo(upgrade);
+	}
+
+	@Test
+	void 케이스까지_바꾸면_길이를_확인할_싼_케이스를_함께_준다() {
+		옛_PC를_목록에_넣는다(100, 40);
+		part(15, "CASE", "짧은 케이스", null, 10_000);
+		caseSpec(15, 270);
+		String rest = ", {\"kind\": \"COOLER\", \"unknown\": true}, {\"kind\": \"CASE\", \"owned\": true, \"customName\": \"내 케이스\", \"customSpec\": {\"maxBoard\": \"M-ITX\", \"gpuMaxMm\": 300, \"coolerMaxMm\": 160, \"psuMaxMm\": 180}}";
+		MvcTestResult result = upgrade(null, MY_PC + rest);
+		assertThat(read(result, "$.options[0].upgrade.replace[*].kind")).isEqualTo(List.of("CPU", "BOARD", "RAM", "CASE"));
+		Map<String, Object> alternative = readMap(result, "$.options[0].upgrade.replace[3].alternatives[0]");
+		assertThat(alternative).isEqualTo(Map.of("partId", 15, "name", "짧은 케이스", "amount", 10_000, "priceDiff", -10_000, "verdictAfter",
+				"WARN", "message", "제품에 따라 안 들어갈 수 있어요. 그래픽카드 길이를 확인하세요"));
+		Object code = read(result, "$.options[0].code");
+		assertThat(readMap(build(code), "$.upgrade.replace[3].alternatives[0]")).isEqualTo(alternative);
+		assertThat(read(put(code, "CASE", 15), "$.upgrade.replace[3].alternatives")).isEqualTo(List.of());
+	}
+
+	@Test
+	void 더_물을_것이_있으면_저장하지_않고_질문만_준다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		MvcTestResult result = upgrade(null, MY_PC);
+		assertThat(readMap(result, "$")).containsOnlyKeys("result", "options", "minimumBudget", "questions")
+			.containsEntry("result", "NEED_INFO").containsEntry("options", List.of());
+		assertThat(readMap(result, "$.questions[0]")).isEqualTo(Map.of("code", "NOT_IN_SCREENSHOT", "kind", "PSU", "message",
+				"파워는 스크린샷에 나오지 않아요. 알면 골라 주세요", "next", "PICK_PART"));
+		assertThat(read(result, "$.questions[*].kind")).isEqualTo(List.of("PSU", "CASE"));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM build", Integer.class)).isZero();
+	}
+
+	@Test
+	void 바꿀_것이_없으면_없다고_하고_기준_근처면_알린다() {
+		옛_PC를_목록에_넣는다(50, 100);
+		assertThat(readMap(upgrade(null, MY_PC), "$")).containsOnlyKeys("result", "options", "minimumBudget", "uncertain")
+			.containsEntry("result", "NO_CHANGE").containsEntry("options", List.of())
+			.containsEntry("uncertain", List.of(Map.of("kind", "GPU", "message", "기준 근처라 확실하지 않아요")));
+	}
+
+	@Test
+	void 목록에_없는_CPU면_성능_자료가_없다고_답한다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		String cpu = "{\"kind\": \"CPU\", \"owned\": true, \"customName\": \"내 CPU\", \"customSpec\": {\"socket\": 1151}}";
+		assertThat(readMap(upgrade(null, cpu + ", " + MY_GPU), "$")).containsEntry("result", "NO_PERFORMANCE_DATA")
+			.containsEntry("options", List.of());
+	}
+
+	@Test
+	void 제품을_모른다고_답한_그래픽카드도_칩셋으로_판정한다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		String gpu = "{\"kind\": \"GPU\", \"partId\": 30, \"quantity\": 1, \"owned\": true, \"assumed\": true, \"unknown\": true}";
+		assertThat(readMap(upgrade(null, MY_CPU + ", " + gpu + UNKNOWN_PSU_AND_CASE), "$")).containsEntry("result", "OK");
+	}
+
+	@Test
+	void 업그레이드는_적은_예산도_받고_모자라면_급_표_부품만_준다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		MvcTestResult result = upgrade(200_000, MY_PC + UNKNOWN_PSU_AND_CASE);
+		assertThat(read(result, "$.options[*].variant")).isEqualTo(List.of("MEET_GOAL"));
+		assertThat(read(result, "$.options[0].diffFromBudget")).isEqualTo(300_000);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "{\"kind\": \"CPU\", \"partId\": 999}", "{\"kind\": \"GPU\", \"partId\": 31}",
+			"{\"kind\": \"FAN\", \"unknown\": true}", "{\"unknown\": true}", "{\"kind\": \"PSU\"}", "null",
+			"{\"kind\": \"PSU\", \"partId\": 7, \"unknown\": true}",
+			"{\"kind\": \"PSU\", \"unknown\": true}, {\"kind\": \"PSU\", \"unknown\": true}", MY_PC + ", "
+					+ "{\"kind\": \"COOLER\", \"customName\": \"내 쿨러\", \"customSpec\": {\"tdpW\": -1}}" + UNKNOWN_PSU_AND_CASE })
+	void 가진_부품의_모양이_틀리면_BAD_INPUT이다(String ownedItems) {
+		옛_PC를_목록에_넣는다(40, 100);
+		assertError(upgrade(null, ownedItems), 400, "BAD_INPUT");
+	}
+
+	@Test
+	void 업그레이드_예산이_0원이면_BAD_INPUT이다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		assertError(upgrade(0, MY_PC), 400, "BAD_INPUT");
 	}
 
 }

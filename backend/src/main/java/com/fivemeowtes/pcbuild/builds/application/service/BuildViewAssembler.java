@@ -20,11 +20,13 @@ import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.RamUpgrade;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Shared;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Substitute;
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.UpgradeView;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
 import com.fivemeowtes.pcbuild.builds.domain.model.ItemPrice;
 import com.fivemeowtes.pcbuild.builds.domain.model.LastCheck;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
+import com.fivemeowtes.pcbuild.builds.domain.model.Upgrade;
 import com.fivemeowtes.pcbuild.builds.domain.repository.BuildRepository;
 import com.fivemeowtes.pcbuild.builds.domain.repository.ExplanationRepository;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
@@ -66,7 +68,8 @@ class BuildViewAssembler {
 				build.getVariant(), siblingCode, otherBrandOf(build, items, found), build.getConditions(), build.getBudget(),
 				build.totalFrom(found),
 				items.stream().map(item -> toItem(build, item, found, judged.verdict())).toList(), judged.verdict(), judged.issues(),
-				performanceOf(build, items, found), ramUpgradeOf(build, items, found), null, explanationOf(build),
+				performanceOf(build, items, found), ramUpgradeOf(build, items, found), upgradeOf(build, items, found),
+				explanationOf(build),
 				purchaseOf(build, last, judged.issues()), sharedOf(build, last));
 	}
 
@@ -101,6 +104,45 @@ class BuildViewAssembler {
 		return build.getConditions() == null || gpu == null || ram == null || ram.price() == null ? null
 				: recommends.findRamUpgrade(build.getConditions(), gpu, ram,
 						first(Kind.COOLER, items).map(item -> found.get(item.partId())).orElse(null));
+	}
+
+	/** 이유는 저장한 것을, 부품 이름과 가격은 지금 견적의 것을 쓴다 (API 초안 3-3). 업그레이드가 아니면 null */
+	private UpgradeView upgradeOf(Build build, List<BuildItem> items, Map<Long, ListedPart> found) {
+		Upgrade upgrade = build.getUpgrade();
+		if (upgrade == null) {
+			return null;
+		}
+		return new UpgradeView(items.stream().filter(BuildItem::owned).map(BuildItem::kind).distinct().toList(),
+				upgrade.replace()
+					.stream()
+					.flatMap(part -> first(part.kind(), items).filter(item -> item.priceFrom(found.get(item.partId())) != null)
+						.map(item -> toReplaced(build, part, item, found))
+						.stream())
+					.toList(),
+				items.stream().filter(BuildItem::unknown).map(BuildItem::kind).toList(),
+				upgrade.uncertain().stream().map(UpgradeView.Uncertain::of).toList());
+	}
+
+	/** 추천한 부품을 사용자가 바꿨으면 대체안은 옛것이라 비운다 */
+	private UpgradeView.Replaced toReplaced(Build build, Upgrade.Replaced part, BuildItem item, Map<Long, ListedPart> found) {
+		ListedPart now = found.get(item.partId());
+		int paid = item.priceFrom(now).amount();
+		List<Upgrade.Alternative> alternatives = item.partId() == part.partId() ? part.alternatives() : List.of();
+		Map<Long, ListedPart> others = parts.findParts(alternatives.stream().map(Upgrade.Alternative::partId).toList());
+		return new UpgradeView.Replaced(part.kind(), part.ownedName(), part.reason(), part.message(), now.partId(), now.name(), paid,
+				alternatives.stream()
+					.filter(other -> isOnSale(others.get(other.partId())))
+					.map(other -> {
+						ListedPart listed = others.get(other.partId());
+						int amount = listed.price().amount();
+						return new UpgradeView.Alternative(listed.partId(), listed.name(), amount, amount - paid,
+								checks.verdictReplacing(build, found, item, listed), other.message());
+					})
+					.toList());
+	}
+
+	private static boolean isOnSale(ListedPart part) {
+		return part != null && part.sellable() && part.price() != null && !part.price().soldOut();
 	}
 
 	/** 그쪽 그래픽카드의 브랜드를 모르거나 이 견적과 같아졌으면 null */

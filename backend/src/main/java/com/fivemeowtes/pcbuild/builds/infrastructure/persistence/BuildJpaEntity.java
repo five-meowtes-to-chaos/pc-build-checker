@@ -13,6 +13,7 @@ import org.hibernate.type.SqlTypes;
 
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
+import com.fivemeowtes.pcbuild.builds.domain.model.Upgrade;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -51,6 +52,9 @@ class BuildJpaEntity {
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Map<String, Object> conditions;
 
+	@JdbcTypeCode(SqlTypes.JSON)
+	private Upgrade upgrade;
+
 	private Integer budget;
 
 	private int revision;
@@ -77,6 +81,7 @@ class BuildJpaEntity {
 		entry = build.getEntry();
 		variant = build.getVariant();
 		conditions = build.getConditions();
+		upgrade = build.getUpgrade();
 		budget = build.getBudget();
 		revision = build.getRevision();
 		sharedAt = build.getSharedAt();
@@ -88,7 +93,7 @@ class BuildJpaEntity {
 	}
 
 	Build toDomain() {
-		return Build.restore(id, code, name, originBuildId, siblingBuildId, otherBrandBuildId, entry, variant, conditions, budget, revision,
+		return Build.restore(id, code, name, originBuildId, siblingBuildId, otherBrandBuildId, entry, variant, conditions, upgrade, budget, revision,
 				sharedAt, createdAt, updatedAt, items.stream().map(BuildItemJpaEntity::toDomain).toList());
 	}
 

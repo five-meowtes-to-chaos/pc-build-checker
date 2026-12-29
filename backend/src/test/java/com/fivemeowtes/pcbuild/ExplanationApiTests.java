@@ -12,15 +12,16 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
-/** AI 설명 API (API 초안 3-6). 키를 비워서 Gemini를 부르지 않는다. */
+/**
+ * AI 설명 API (API 초안 3-6). 키를 비워서 Gemini를 부르지 않는다.
+ * 서비스가 직접 여는 읽기 트랜잭션을 시험하려고 시험 쪽에서는 트랜잭션을 열지 않는다. 견적마다 새로 만들어서 서로 섞이지 않는다.
+ */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = "gemini.api-key=")
 @AutoConfigureMockMvc
-@Transactional
 class ExplanationApiTests {
 
 	@Autowired
@@ -36,7 +37,9 @@ class ExplanationApiTests {
 		assertThat(result).hasStatus(503);
 		assertThat(read(result, "$.error")).isEqualTo("AI_UNAVAILABLE");
 		assertThat(mvc.get().uri("/api/builds/{code}", code).exchange()).hasStatusOk();
-		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM ai_explanation", Integer.class)).isZero();
+		assertThat(jdbc.queryForObject(
+				"SELECT COUNT(*) FROM ai_explanation e JOIN build b ON b.id = e.build_id WHERE b.code = ?", Integer.class,
+				code)).isZero();
 	}
 
 	@Test

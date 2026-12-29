@@ -66,47 +66,58 @@ function Result({ options }) {
   )
 }
 
-// 고를 때마다 오른쪽 조합이 바뀐다
+// 서버가 부를 때마다 견적을 저장해서, 버튼을 눌렀을 때만 부른다
 export default function Recommend() {
-  const form = useRef(null)
-  const timer = useRef()
   const turn = useRef(0)
   const [purpose, setPurpose] = useState('GAME')
   const [gameGroup, setGameGroup] = useState('BATTLE_ROYALE')
   const [runsLocally, setRunsLocally] = useState('true')
   const [budget, setBudget] = useState(300)
   const [result, setResult] = useState()
+  const [isSending, setIsSending] = useState(false)
   const isServiceOnly = purpose === 'LOCAL_AI' && runsLocally === 'false'
 
-  useEffect(() => {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(recommend, 500)
-    return () => clearTimeout(timer.current)
-  }, [purpose, gameGroup, runsLocally, budget])
+  // 조건이 바뀌면 앞 결과를 지운다. 아직 오는 중인 답도 turn이 달라져 버려진다
+  function clearResult() {
+    turn.current += 1
+    setResult(undefined)
+    setIsSending(false)
+  }
 
-  async function recommend() {
+  async function recommend(event) {
+    event.preventDefault()
     const mine = ++turn.current
-    if (isServiceOnly) return setResult({ message: '서비스만 쓰면 PC 성능과 거의 상관없어요. 다른 용도를 골라 주세요' })
+    setResult(undefined)
+    setIsSending(true)
+    let found
     try {
-      const body = toRequest(new FormData(form.current), [])
+      const body = toRequest(new FormData(event.target), [])
       const answer = await request('/recommendations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      if (turn.current !== mine) return
-      setResult(answer.result === 'IMPOSSIBLE' ? { message: `이 예산으로는 만들 수 없음. ${Math.ceil(answer.minimumBudget / 10000)}만 원부터 만들 수 있어요` } : { options: answer.options, id: mine })
+      found = answer.result === 'IMPOSSIBLE' ? { message: `이 예산으로는 만들 수 없음. ${Math.ceil(answer.minimumBudget / 10000)}만 원부터 만들 수 있어요` } : { options: answer.options }
     } catch (error) {
       console.error(error)
-      setResult({ message: '견적을 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요' })
+      found = { message: '견적을 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요' }
     }
+    if (turn.current !== mine) return
+    setResult(found)
+    setIsSending(false)
   }
+
+  const guide = isServiceOnly
+    ? '서비스만 쓰면 PC 성능과 거의 상관없어요. 다른 용도를 골라 주세요'
+    : isSending
+      ? '조합을 만드는 중이에요'
+      : '조건을 고르고 추천 받기를 눌러 주세요'
 
   return (
     <main>
-      <PageHead title="추천 받기" sub="용도와 예산을 고르면 맞춤 조합이 바로 바뀌어요." />
+      <PageHead title="추천 받기" sub="용도와 예산을 고르고 추천 받기를 누르면 맞는 조합을 골라 드려요." />
       <section className="d-card d-form d-kinds d-priorities">
         <Choices legend={<>무엇을 가장 중요하게 볼까요 <Demo /></>} name="priority" options={PRIORITIES} chosen="VALUE" />
         <p className="build-sub">시연용이라 고른 기준은 아직 추천 결과에 반영되지 않아요</p>
       </section>
       <div className="d-rec">
-        <form ref={form} className="d-card quote-form d-form" onSubmit={(event) => event.preventDefault()} onChange={() => { clearTimeout(timer.current); timer.current = setTimeout(recommend, 500) }}>
+        <form className="d-card quote-form d-form" onSubmit={recommend} onChange={clearResult}>
           <div className="d-kinds">
             <Choices legend="무엇을 하실 건가요" name="purpose" options={PURPOSES} chosen="GAME" onChange={setPurpose} />
           </div>
@@ -132,9 +143,12 @@ export default function Recommend() {
             <strong>{won(budget * 10000)}</strong>
             <input type="range" name="budget" min="80" max="600" step="10" value={budget} onChange={(event) => setBudget(Number(event.target.value))} />
           </label>
+          <button type="submit" className="button button-primary" disabled={isSending || isServiceOnly}>
+            추천 받기
+          </button>
         </form>
         <div className="d-card d-result-card" aria-live="polite">
-          {result?.options ? <Result key={result.id} options={result.options} /> : <p>{result?.message ?? '조합을 만드는 중이에요'}</p>}
+          {result?.options ? <Result options={result.options} /> : <p>{result?.message ?? guide}</p>}
         </div>
       </div>
     </main>

@@ -1,0 +1,80 @@
+.accuracy-notice {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.accuracy-title {
+  margin: 8px 0 12px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.accuracy-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accuracy-metric {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.accuracy-metric h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.accuracy-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.accuracy-value {
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.accuracy-wait {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.accuracy-pass,
+.accuracy-miss {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.accuracy-pass {
+  background: var(--pass-soft);
+  color: var(--pass);
+}
+
+.accuracy-miss {
+  background: var(--fail-soft);
+  color: var(--fail);
+}
+
+.accuracy-detail {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}

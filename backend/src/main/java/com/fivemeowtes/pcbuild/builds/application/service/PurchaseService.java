@@ -33,7 +33,7 @@ class PurchaseService implements PurchaseUseCase {
 	/** 구매가 잠긴 까닭({@link Build#purchaseClosedReason})마다 보여 줄 문구 */
 	private static final Map<String, String> CLOSED_MESSAGES = Map.of("INCOMPLETE", BuildCommandService.INCOMPLETE_MESSAGE,
 			"NOT_CHECKED", "간섭 확인을 먼저 해 주세요", "CHANGED", "부품이 바뀌었어요. 간섭 확인을 다시 해 주세요", "FAIL", "안 맞는 부품이 있어서 구매할 수 없어요",
-			"SHARED", "공유된 견적은 구매할 수 없어요. 이 견적으로 새로 시작해 주세요");
+			"SHARED", "공유된 견적은 구매할 수 없어요. 견적으로 돌아가서 ‘이 견적으로 시작하기’를 눌러 주세요");
 
 	private final BuildRepository builds;
 

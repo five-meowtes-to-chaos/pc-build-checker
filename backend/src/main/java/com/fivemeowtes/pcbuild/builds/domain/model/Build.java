@@ -21,6 +21,8 @@ public class Build {
 
 	private final String name;
 
+	private final Long originBuildId;
+
 	private final Long siblingBuildId;
 
 	private final String entry;
@@ -41,12 +43,13 @@ public class Build {
 
 	private final List<BuildItem> items;
 
-	private Build(Long id, String code, String name, Long siblingBuildId, String entry, String variant,
+	private Build(Long id, String code, String name, Long originBuildId, Long siblingBuildId, String entry, String variant,
 			Map<String, Object> conditions, Integer budget, int revision, LocalDateTime sharedAt, LocalDateTime createdAt,
 			LocalDateTime updatedAt, List<BuildItem> items) {
 		this.id = id;
 		this.code = code;
 		this.name = name;
+		this.originBuildId = originBuildId;
 		this.siblingBuildId = siblingBuildId;
 		this.entry = entry;
 		this.variant = variant;
@@ -61,15 +64,33 @@ public class Build {
 
 	/** 직접 고르기로 시작하는 빈 견적 */
 	public static Build manual(String code, LocalDateTime now) {
-		return new Build(null, code, null, null, "MANUAL", null, null, null, 1, null, now, now, List.of());
+		return new Build(null, code, null, null, null, "MANUAL", null, null, null, 1, null, now, now, List.of());
 	}
 
 	/** 저장해 둔 견적을 되살린다. */
-	public static Build restore(Long id, String code, String name, Long siblingBuildId, String entry, String variant,
+	public static Build restore(Long id, String code, String name, Long originBuildId, Long siblingBuildId, String entry, String variant,
 			Map<String, Object> conditions, Integer budget, int revision, LocalDateTime sharedAt, LocalDateTime createdAt,
 			LocalDateTime updatedAt, List<BuildItem> items) {
-		return new Build(id, code, name, siblingBuildId, entry, variant, conditions, budget, revision, sharedAt, createdAt,
+		return new Build(id, code, name, originBuildId, siblingBuildId, entry, variant, conditions, budget, revision, sharedAt, createdAt,
 				updatedAt, items);
+	}
+
+	/**
+	 * 읽기 전용 사본. 공유한 날 가격을 남기고, 간섭 확인 뒤에 바꾼 견적인지 알 수 있게 번호를 그대로 옮긴다 (05 P5).
+	 * 함께 나온 견적은 고칠 수 있는 주소라서 잇지 않는다.
+	 */
+	public Build share(String newCode, Map<Long, ListedPart> parts, LocalDateTime now) {
+		List<BuildItem> copies = getItems().stream().map(item -> {
+			ItemPrice price = item.priceFrom(parts.get(item.partId()));
+			return item.copy(price == null ? null : price.amount());
+		}).toList();
+		return new Build(null, newCode, name, id, null, entry, variant, conditions, budget, revision, now, now, now, copies);
+	}
+
+	/** "이 견적으로 시작하기". 고칠 수 있는 새 견적이고 간섭 확인 전부터 시작한다 (05 3-4). */
+	public Build startFrom(String newCode, LocalDateTime now) {
+		return new Build(null, newCode, name, id, null, entry, variant, conditions, budget, 1, null, now, now,
+				getItems().stream().map(item -> item.copy(null)).toList());
 	}
 
 	/** 한 종류를 통째로 바꾼다. 번호가 올라가서 앞서 한 간섭 확인은 옛것이 된다 (05 P2). */
@@ -118,6 +139,16 @@ public class Build {
 		return lastCheck.get().failed() ? "FAIL" : null;
 	}
 
+	/** 지금 부품으로 간섭 확인을 했나. 불가가 나왔어도 확인한 것이다. */
+	public boolean isChecked(Optional<LastCheck> lastCheck) {
+		return lastCheck.filter(last -> last.revision() == revision).isPresent();
+	}
+
+	/** 공유한 날의 총액 */
+	public int sharedTotal() {
+		return items.stream().map(BuildItem::sharedPrice).filter(Objects::nonNull).mapToInt(Integer::intValue).sum();
+	}
+
 	/** 목록에서 고른 부품의 번호 */
 	public List<Long> partIds() {
 		return items.stream().map(BuildItem::partId).filter(Objects::nonNull).distinct().toList();
@@ -146,6 +177,10 @@ public class Build {
 
 	public String getName() {
 		return name;
+	}
+
+	public Long getOriginBuildId() {
+		return originBuildId;
 	}
 
 	public Long getSiblingBuildId() {

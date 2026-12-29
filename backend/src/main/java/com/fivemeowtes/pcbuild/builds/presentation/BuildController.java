@@ -1,5 +1,7 @@
 package com.fivemeowtes.pcbuild.builds.presentation;
 
+import java.util.Map;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,6 +45,18 @@ class BuildController {
 	@GetMapping("/{code}")
 	BuildView get(@PathVariable String code) {
 		return queries.findBuild(code);
+	}
+
+	/** 읽기 전용 공유 주소 만들기 (API 초안 3-10) */
+	@PostMapping("/{code}/share")
+	Map<String, String> share(@PathVariable String code) {
+		return Map.of("code", commands.share(code));
+	}
+
+	/** "이 견적으로 시작하기" (API 초안 3-10) */
+	@PostMapping("/{code}/copy")
+	BuildView copy(@PathVariable String code) {
+		return commands.copy(code);
 	}
 
 	/** 간섭 확인 (API 초안 3-5) */

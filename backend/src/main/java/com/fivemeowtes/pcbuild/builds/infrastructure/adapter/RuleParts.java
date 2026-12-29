@@ -22,8 +22,13 @@ final class RuleParts {
 	}
 
 	static PcBuild toPcBuild(Build build, Map<Long, ListedPart> found) {
+		return toPcBuild(build, build.getItems(), found);
+	}
+
+	/** 용도는 그대로 두고 부품만 이것으로 바꿔 본 견적 */
+	static PcBuild toPcBuild(Build build, List<BuildItem> items, Map<Long, ListedPart> found) {
 		List<Part> all = new ArrayList<>();
-		for (BuildItem item : build.getItems()) {
+		for (BuildItem item : items) {
 			ListedPart part = found.get(item.partId());
 			Kind kind = Kind.valueOf(item.kind().name());
 			// 저장장치는 같은 것 두 개면 두 번 넣고, 램은 용량을 더한 한 세트로 본다

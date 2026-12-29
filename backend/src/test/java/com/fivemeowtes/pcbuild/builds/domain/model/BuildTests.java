@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,7 +33,7 @@ class BuildTests {
 
 	@Test
 	void 공유된_견적은_바꿀_수_없다() {
-		Build build = Build.restore(1L, "abcdefghij", null, null, "MANUAL", null, null, null, 3, NOW, NOW, NOW, List.of());
+		Build build = Build.restore(1L, "abcdefghij", null, null, null, "MANUAL", null, null, null, 3, NOW, NOW, NOW, List.of());
 		assertThatThrownBy(() -> build.replaceItems(Kind.CPU, List.of(), NOW)).isInstanceOf(DomainException.class)
 			.extracting("error").isEqualTo("READ_ONLY");
 		assertThat(build.getRevision()).isEqualTo(3);
@@ -60,6 +61,28 @@ class BuildTests {
 		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(1, now - 1, false)))).isEqualTo("CHANGED");
 		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(1, now, true)))).isEqualTo("FAIL");
 		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(1, now, false)))).isNull();
+	}
+
+	@Test
+	void 공유하면_번호와_그날_가격을_남기고_시작하면_새_견적이_된다() {
+		ListedPart ram = new ListedPart(4, Kind.RAM, "램", true, new ItemPrice(50_000, LocalDate.of(2027, 1, 4), false, "NORMAL", false), Map.of());
+		BuildItem bought = new BuildItem(7L, Kind.RAM, 4L, 2, false, false, false, null, null, null);
+		Build build = Build.restore(1L, "abcdefghij", null, null, 9L, "PURPOSE", "IN_BUDGET", Map.of(), 100, 3, null, NOW, NOW,
+				List.of(bought, BuildItem.unknown(Kind.PSU, true)));
+		Build shared = build.share("bcdefghijk", new HashMap<>(Map.of(4L, ram)), NOW.plusDays(1));
+		assertThat(shared.isReadOnly()).isTrue();
+		assertThat(shared.getRevision()).isEqualTo(3);
+		assertThat(shared.sharedTotal()).isEqualTo(100_000);
+		assertThat(shared.getOriginBuildId()).isEqualTo(1L);
+		assertThat(shared.getSiblingBuildId()).isNull();
+		assertThat(shared.getItems()).extracting(BuildItem::id).containsOnlyNulls();
+		assertThat(shared.isChecked(Optional.of(new LastCheck(1, 3, true)))).isTrue();
+		assertThat(shared.isChecked(Optional.of(new LastCheck(1, 2, false)))).isFalse();
+
+		Build started = shared.startFrom("cdefghijkl", NOW.plusDays(2));
+		assertThat(started.isReadOnly()).isFalse();
+		assertThat(started.getRevision()).isEqualTo(1);
+		assertThat(started.getItems()).extracting(BuildItem::sharedPrice).containsOnlyNulls();
 	}
 
 	@Test

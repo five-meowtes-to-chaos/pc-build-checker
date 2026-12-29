@@ -8,6 +8,7 @@ import java.util.Optional;
 
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
+import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
 import com.fivemeowtes.pcbuild.builds.domain.model.LastCheck;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
 
@@ -27,7 +28,13 @@ public interface CheckPort {
 	/** 부품을 하나씩 이 견적에 넣어 본 판정. 부품 번호로 찾고, 맞춰 볼 부품이 없으면 null이다. */
 	Map<Long, String> verdictsWith(Build build, Map<Long, ListedPart> parts, Collection<ListedPart> candidates);
 
+	/** 담긴 부품 하나를 다른 것으로 바꿨을 때의 견적 판정. 맞춰 볼 부품이 없으면 null */
+	String verdictReplacing(Build build, Map<Long, ListedPart> parts, BuildItem item, ListedPart replacement);
+
 	void record(Build build, String verdict, List<CheckView.Issue> issues, LocalDateTime now);
+
+	/** 마지막 간섭 확인 기록을 원래 값 그대로 옮겨 적는다. 기록이 없으면 아무것도 하지 않는다. */
+	void copyLast(long fromBuildId, long toBuildId);
 
 	Optional<LastCheck> findLast(long buildId);
 

@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Stream;
 
 import com.fivemeowtes.pcbuild.recommend.domain.model.Recommendation.Side;
@@ -54,7 +53,7 @@ public final class GameRecommender {
 			List<Option> options = options(goal, budget, brand, gpu, row.cpus());
 			if (!options.isEmpty()) sides.add(new Side(brand, options));
 		});
-		if (sides.isEmpty()) return new Recommendation(List.of(), minimum(row.gpus().keySet()));
+		if (sides.isEmpty()) return new Recommendation(List.of(), minimum(row));
 		sides.sort(Comparator.comparing((Side side) -> rank(side.options().getFirst().performance()))
 			.thenComparing(side -> side.options().getFirst().total()));
 		return new Recommendation(sides, null);
@@ -85,18 +84,24 @@ public final class GameRecommender {
 	 * 프레임 값이 있는 것이 없으면 등급이 가장 높은 그래픽카드를 쓴다.
 	 */
 	private Priced bestWithin(GameGoal goal, int budget, Brand brand, String topGpu, List<String> topCpus) {
-		List<String> gpus = GPUS.get(brand).subList(0, GPUS.get(brand).indexOf(topGpu) + 1);
-		int topCpuTier = topCpus.stream().mapToInt(GameRecommender::cpuTier).max().orElseThrow();
-		List<String> cpus = CPUS.subList(0, topCpuTier + 1).stream().flatMap(List::stream).toList();
+		List<String> gpus = GPUS.get(brand);
 		Comparator<Priced> byFrame = Comparator.comparingDouble(priced -> -fps(priced.pair(), goal));
-		return gpus.stream()
-			.flatMap(gpu -> memories(gpu).flatMap(memory -> cpus.stream().map(cpu -> new Pair(gpu, cpu, memory))))
-			.map(this::price)
+		return upTo(brand, topGpu, topCpus).map(this::price)
 			.filter(priced -> priced.items() != null && priced.total() <= budget)
 			.min(byFrame.thenComparing(priced -> fps(priced.pair(), goal) < 0 ? -gpus.indexOf(priced.pair().gpu()) : 0)
 				.thenComparing(priced -> priced.pair().memory().isLowered())
 				.thenComparing(Priced::total))
 			.orElse(null);
+	}
+
+	/** 급 표보다 높지 않은 모든 짝 */
+	private static Stream<Pair> upTo(Brand brand, String topGpu, List<String> topCpus) {
+		int topCpuTier = topCpus.stream().mapToInt(GameRecommender::cpuTier).max().orElseThrow();
+		List<String> cpus = CPUS.subList(0, topCpuTier + 1).stream().flatMap(List::stream).toList();
+		return GPUS.get(brand)
+			.subList(0, GPUS.get(brand).indexOf(topGpu) + 1)
+			.stream()
+			.flatMap(gpu -> memories(gpu).flatMap(memory -> cpus.stream().map(cpu -> new Pair(gpu, cpu, memory))));
 	}
 
 	/** 급 표에 나오는 CPU 모델 이름 */
@@ -144,12 +149,9 @@ public final class GameRecommender {
 				Performance.judge(goal, pair.gpu(), pair.cpu(), frames));
 	}
 
-	/** 급 표에 있는 브랜드로 만드는 가장 싼 입문 견적 */
-	private Integer minimum(Set<Brand> brands) {
-		GradeTable.Row row = GradeTable.LOWEST;
-		Priced lowest = cheapest(brands.stream()
-			.map(row.gpus()::get)
-			.flatMap(gpu -> row.cpus().stream().map(cpu -> new Pair(gpu, cpu, Memory.basic("입문")))));
+	/** 이 조건에서 추천할 수 있는 견적 중 가장 싼 것의 총액. 이 예산이면 견적이 나온다 */
+	private Integer minimum(GradeTable.Row row) {
+		Priced lowest = cheapest(row.gpus().entrySet().stream().flatMap(entry -> upTo(entry.getKey(), entry.getValue(), row.cpus())));
 		return lowest == null ? null : lowest.total();
 	}
 

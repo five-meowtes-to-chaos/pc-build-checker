@@ -33,10 +33,11 @@ class RecommendAdapter implements RecommendPort {
 	}
 
 	@Override
-	public RamUpgrade findRamUpgrade(Map<String, Object> conditions, ListedPart gpu, ListedPart ram) {
+	public RamUpgrade findRamUpgrade(Map<String, Object> conditions, ListedPart gpu, ListedPart ram, ListedPart cooler) {
 		Number totalGb = (Number) ram.spec().get("totalGb");
 		RamUpgradeView upgrade = performances.findRamUpgrade(conditions, new CurrentRam((String) gpu.spec().get("tier"),
-				totalGb == null ? null : totalGb.intValue(), (String) ram.spec().get("ramType"), ram.price().amount()));
+				totalGb == null ? null : totalGb.intValue(), (String) ram.spec().get("ramType"), ram.price().amount(),
+				cooler == null ? null : cooler.spec()));
 		return upgrade == null ? null : new RamUpgrade(upgrade.totalGb(), upgrade.priceDiff());
 	}
 

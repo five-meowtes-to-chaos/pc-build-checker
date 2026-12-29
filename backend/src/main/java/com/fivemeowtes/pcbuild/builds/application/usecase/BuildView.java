@@ -9,7 +9,7 @@ import com.fivemeowtes.pcbuild.common.domain.Kind;
 /**
  * 밖에 보여 주는 견적 (API 초안 3-3). 다른 이슈에서 채울 칸은 지금 항상 null이다.
  *
- * @param otherBrand  엔비디아/AMD 다른 쪽 견적. 없으면 null
+ * @param otherBrand  엔비디아/AMD 다른 쪽 견적. 없거나 두 견적의 브랜드가 같아졌으면 null
  * @param verdict     고른 부품끼리의 판정. 맞춰 볼 부품이 없으면 null
  * @param performance 예상 성능. 게임 견적이 아니면 null
  * @param ramUpgrade  최상급 게임 견적에서 램을 32GB로 낮췄으면 64GB로 올릴 때의 차액. 아니면 null
@@ -22,8 +22,11 @@ public record BuildView(String code, String name, int revision, boolean readOnly
 		String verdict, List<CheckView.Issue> issues, Performance performance, RamUpgrade ramUpgrade, Object upgrade,
 		Object explanation, Purchase purchase, Object shared) {
 
-	/** @param level 예상 성능 판정. 자료가 없으면 null */
-	public record OtherBrand(String brand, String code, int total, String level) {
+	/**
+	 * @param level   예상 성능 판정. 자료가 없으면 null
+	 * @param changed 부품을 바꾼 견적인가. 가진 부품으로 바꾸면 총액이 줄어서 화면에 알린다
+	 */
+	public record OtherBrand(String brand, String code, int total, String level, boolean changed) {
 	}
 
 	/** @param level GOOD, OK, HARD. 자료가 없으면 숫자와 함께 null이고 notice만 있다 */

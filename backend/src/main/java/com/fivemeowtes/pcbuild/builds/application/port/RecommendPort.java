@@ -16,7 +16,10 @@ public interface RecommendPort {
 	 */
 	Performance findPerformance(Map<String, Object> conditions, ListedPart gpu, ListedPart cpu);
 
-	/** @return 알릴 것이 없으면 null */
-	RamUpgrade findRamUpgrade(Map<String, Object> conditions, ListedPart gpu, ListedPart ram);
+	/**
+	 * @param cooler 목록에 없는 부품이면 null
+	 * @return 알릴 것이 없으면 null
+	 */
+	RamUpgrade findRamUpgrade(Map<String, Object> conditions, ListedPart gpu, ListedPart ram, ListedPart cooler);
 
 }

@@ -25,14 +25,9 @@ public final class FrameTable {
 		return this;
 	}
 
-	/** 저장한 견적은 상품 이름으로, 급 표는 모델 이름으로 찾아서 두 이름으로 넣는다 */
+	/** 정품과 멀티팩은 같은 CPU라 모델 이름으로 넣는다 */
 	public FrameTable cpu(String name, GameGroup group, boolean rayTracing, Frame frame) {
-		Game game = new Game(group, rayTracing);
-		cpus.put(new CpuKey(name, game), frame);
-		GameRecommender.cpuModels()
-			.stream()
-			.filter(model -> BuildFinder.isModel(name, model))
-			.forEach(model -> cpus.put(new CpuKey(model, game), frame));
+		cpus.put(new CpuKey(modelOf(name), new Game(group, rayTracing)), frame);
 		return this;
 	}
 
@@ -48,9 +43,14 @@ public final class FrameTable {
 		return null;
 	}
 
-	/** 값이 없으면 null */
-	public Frame cpu(String model, GameGoal goal) {
-		return cpus.get(new CpuKey(model, game(goal)));
+	/** @param name 모델 이름이나 상품 이름. 값이 없으면 null을 준다 */
+	public Frame cpu(String name, GameGoal goal) {
+		return cpus.get(new CpuKey(modelOf(name), game(goal)));
+	}
+
+	/** 급 표에 없는 CPU는 상품 이름을 그대로 쓴다 */
+	private static String modelOf(String name) {
+		return GameRecommender.cpuModels().stream().filter(model -> BuildFinder.isModel(name, model)).findFirst().orElse(name);
 	}
 
 	/** 표에 있는 가장 빠른 그래픽카드와 CPU로 나오는 프레임 */

@@ -280,6 +280,19 @@ class GameRecommenderTests {
 	}
 
 	@Test
+	void 입문_그래픽카드가_없거나_비싸도_실제로_만들_수_있는_최소_금액을_알린다() {
+		List<Item> soldOut = shop();
+		soldOut.removeIf(item -> List.of("RTX 5050 제품", "RX 7600 제품").contains(item.name()));
+		assertThat(recommend(soldOut, FHD_60, 141).minimumBudget()).isEqualTo(142);
+		assertThat(recommend(soldOut, FHD_60, 142).sides()).isNotEmpty();
+
+		List<Item> expensive = shop();
+		expensive.removeIf(item -> item.name().startsWith("RX") || item.name().equals("RTX 5050 제품"));
+		expensive.add(gpu("RTX 5050", "입문", 130, false, 200));
+		assertThat(recommend(expensive, FHD_60, 130).minimumBudget()).isEqualTo(142);
+	}
+
+	@Test
 	void 한쪽_브랜드만_예산에_들어가면_그쪽만_준다() {
 		assertThat(recommend(FHD_60, 121).sides()).extracting(Side::brand).containsExactly(Brand.AMD);
 	}

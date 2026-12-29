@@ -16,8 +16,11 @@ public interface PerformanceQueryUseCase {
 	/** @return 알릴 것이 없으면 null */
 	RamUpgradeView findRamUpgrade(Map<String, Object> conditions, CurrentRam ram);
 
-	/** @param price 견적에 담긴 램 가격(원) */
-	record CurrentRam(String gpuTier, Integer totalGb, String ramType, int price) {
+	/**
+	 * @param price      견적에 담긴 램 가격(원)
+	 * @param coolerSpec 견적에 담긴 쿨러 규격. 모르면 null
+	 */
+	record CurrentRam(String gpuTier, Integer totalGb, String ramType, int price, Map<String, Object> coolerSpec) {
 	}
 
 	/** @param priceDiff 더 드는 돈(원) */

@@ -153,9 +153,28 @@ class RecommendationApiTests {
 	void 다른_브랜드_견적이_서로를_가리킨다() {
 		Object code = read(recommend(1_500_000, AAA_FHD_60), "$.options[0].code");
 		Map<String, Object> other = readMap(build(code), "$.otherBrand");
-		assertThat(other).containsOnlyKeys("brand", "code", "total", "level").containsEntry("brand", "AMD")
-			.containsEntry("total", 1_360_000).containsEntry("level", "GOOD");
+		assertThat(other).containsOnlyKeys("brand", "code", "total", "level", "changed").containsEntry("brand", "AMD")
+			.containsEntry("total", 1_360_000).containsEntry("changed", false).containsEntry("level", "GOOD");
 		assertThat(readMap(build(other.get("code")), "$.otherBrand")).containsEntry("brand", "NVIDIA").containsEntry("code", code);
+	}
+
+	@Test
+	void 부품을_바꿔도_다른_브랜드_견적으로_오갈_수_있고_바꾼_견적이라고_알린다() {
+		Object nvidia = read(recommend(1_500_000, AAA_FHD_60), "$.options[0].code");
+		Object amd = read(build(nvidia), "$.otherBrand.code");
+		part(15, "CASE", "다른 케이스", null, 25_000);
+		caseSpec(15, 400);
+		assertThat(readMap(put(amd, "CASE", 15), "$.otherBrand")).containsEntry("code", nvidia).containsEntry("changed", false);
+		assertThat(readMap(build(nvidia), "$.otherBrand")).containsEntry("code", amd).containsEntry("brand", "AMD")
+			.containsEntry("total", 1_365_000).containsEntry("changed", true);
+	}
+
+	@Test
+	void 두_견적의_그래픽카드_브랜드가_같아지면_양쪽에서_사라진다() {
+		Object nvidia = read(recommend(1_500_000, AAA_FHD_60), "$.options[0].code");
+		Object amd = read(build(nvidia), "$.otherBrand.code");
+		assertThat(readMap(put(amd, "GPU", 10), "$")).containsEntry("otherBrand", null);
+		assertThat(readMap(build(nvidia), "$")).containsEntry("otherBrand", null);
 	}
 
 	@Test
@@ -231,6 +250,21 @@ class RecommendationApiTests {
 	}
 
 	@Test
+	void 공랭_쿨러에_닿는_높은_64GB는_더_싸도_차액에_쓰지_않는다() {
+		jdbc.update("INSERT INTO gpu_chipset (id, name, brand, tier, vram_gb, power_w) VALUES (5, 'RTX 5080', 'NVIDIA', '최상급', 16, 360)");
+		gpu(16, 5, 2_000_000);
+		part(17, "RAM", "높은 64GB", null, 800_000);
+		part(18, "RAM", "낮은 64GB", null, 900_000);
+		jdbc.update("INSERT INTO ram_spec (part_id, ram_type, total_gb, sticks, speed_mhz, height_mm) VALUES (17, 'DDR5', 64, 2, 6000, 45), (18, 'DDR5', 64, 2, 6000, 32)");
+		Object code = read(recommend(1_500_000, AAA_FHD_60), "$.options[0].code");
+		assertThat(readMap(put(code, "GPU", 16), "$.ramUpgrade")).containsEntry("priceDiff", 600_000);
+
+		part(19, "COOLER", "시험 수랭", null, 100_000);
+		jdbc.update("INSERT INTO cooler_spec (part_id, cooler_type, tdp_w, rad_fans) VALUES (19, 'LIQUID', 300, 2)");
+		assertThat(readMap(put(code, "COOLER", 19), "$.ramUpgrade")).containsEntry("priceDiff", 500_000);
+	}
+
+	@Test
 	void 품절인_부품은_쓰지_않는다() {
 		jdbc.update("INSERT INTO part_price (part_id, price_date, unit_price, sold_out, collected_at) VALUES (11, ?, NULL, TRUE, NOW())",
 				LocalDate.now(ZoneId.of("Asia/Seoul")));
@@ -240,13 +274,12 @@ class RecommendationApiTests {
 	}
 
 	@Test
-	void 부품을_바꾸면_성능은_다시_계산하고_다른_브랜드는_사라진다() {
+	void 부품을_바꾸면_성능은_다시_계산한다() {
 		Object code = read(recommend(1_500_000, AAA_FHD_60), "$.options[0].code");
 		MvcTestResult changed = mvc.put().uri("/api/builds/{code}/items/GPU", code)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"items\": [{\"partId\": 10}]}")
 			.exchange();
-		assertThat(readMap(changed, "$")).containsEntry("otherBrand", null);
 		assertThat(readMap(changed, "$.performance")).containsEntry("level", "HARD").containsEntry("value", 40);
 		MvcTestResult emptied = mvc.put().uri("/api/builds/{code}/items/GPU", code)
 			.contentType(MediaType.APPLICATION_JSON)

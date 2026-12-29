@@ -87,6 +87,16 @@ class PerformanceTests {
 	}
 
 	@Test
+	void 포장만_다른_CPU는_같은_값을_쓴다() {
+		FrameTable frames = new FrameTable().gpu("G", GameGroup.AAA, false, Resolution.QHD, frame(100))
+			.cpu("AMD 라이젠5 7500F 정품", GameGroup.AAA, false, frame(90));
+		GameGoal goal = goal(Resolution.QHD, 60);
+		assertThat(Performance.judge(goal, "G", "AMD 라이젠5 7500F 멀티팩", frames))
+			.isEqualTo(Performance.judge(goal, "G", "7500F", frames))
+			.extracting(Performance::cpuFps).isEqualTo(90);
+	}
+
+	@Test
 	void CPU_자료만_없어도_판정하지_않는다() {
 		assertThat(Performance.judge(goal(Resolution.QHD, 60), "G", "모르는 C", frames(90, 190))).isEqualTo(NO_DATA);
 	}

@@ -49,7 +49,7 @@ class BuildViewAssembler {
 				: builds.findById(build.getSiblingBuildId()).map(Build::getCode).orElse(null);
 		CheckPort.Judged judged = checks.judge(build, found);
 		return new BuildView(build.getCode(), build.getName(), build.getRevision(), build.isReadOnly(),
-				build.getVariant(), siblingCode, otherBrandOf(build), build.getConditions(), build.getBudget(),
+				build.getVariant(), siblingCode, otherBrandOf(build, items, found), build.getConditions(), build.getBudget(),
 				totalOf(items, found),
 				items.stream().map(item -> toItem(item, found)).toList(), judged.verdict(), judged.issues(),
 				performanceOf(build, items, found), ramUpgradeOf(build, items, found), null, null, purchaseOf(build), null);
@@ -78,22 +78,30 @@ class BuildViewAssembler {
 			.map(item -> found.get(item.partId()))
 			.orElse(null);
 		return build.getConditions() == null || gpu == null || ram == null || ram.price() == null ? null
-				: recommends.findRamUpgrade(build.getConditions(), gpu, ram);
+				: recommends.findRamUpgrade(build.getConditions(), gpu, ram,
+						first(Kind.COOLER, items).map(item -> found.get(item.partId())).orElse(null));
 	}
 
-	/** 그쪽 그래픽카드를 비웠으면 브랜드를 알 수 없어 null */
-	private OtherBrand otherBrandOf(Build build) {
+	/** 그쪽 그래픽카드의 브랜드를 모르거나 이 견적과 같아졌으면 null */
+	private OtherBrand otherBrandOf(Build build, List<BuildItem> myItems, Map<Long, ListedPart> myParts) {
 		if (!build.isComparable()) {
 			return null;
 		}
 		Build other = builds.findById(build.getOtherBrandBuildId()).orElseThrow();
 		List<BuildItem> items = other.getItems();
 		Map<Long, ListedPart> found = parts.findParts(other.partIds());
-		return first(Kind.GPU, items).map(item -> found.get(item.partId())).map(gpu -> {
-			Performance performance = performanceOf(other, items, found);
-			return new OtherBrand((String) gpu.spec().get("brand"), other.getCode(), totalOf(items, found),
-					performance == null ? null : performance.level());
-		}).orElse(null);
+		String brand = brandOf(items, found);
+		if (brand == null || brand.equals(brandOf(myItems, myParts))) {
+			return null;
+		}
+		Performance performance = performanceOf(other, items, found);
+		return new OtherBrand(brand, other.getCode(), totalOf(items, found), performance == null ? null : performance.level(),
+				other.isChanged());
+	}
+
+	/** 그래픽카드를 비웠거나 목록에 없는 것이면 null */
+	private static String brandOf(List<BuildItem> items, Map<Long, ListedPart> found) {
+		return first(Kind.GPU, items).map(item -> found.get(item.partId())).map(gpu -> (String) gpu.spec().get("brand")).orElse(null);
 	}
 
 	private static Map<String, Object> toItem(BuildItem item, Map<Long, ListedPart> found) {

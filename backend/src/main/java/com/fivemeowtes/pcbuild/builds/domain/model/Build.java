@@ -101,9 +101,14 @@ public class Build {
 		otherBrandBuildId = other.id;
 	}
 
-	/** 부품을 바꿨거나 공유한 견적은 나란히 비교할 짝이 아니다. */
+	/** 공유한 견적에서는 고칠 수 있는 다른 견적의 주소를 보여 주지 않는다. */
 	public boolean isComparable() {
-		return otherBrandBuildId != null && revision == 1 && !isReadOnly();
+		return otherBrandBuildId != null && !isReadOnly();
+	}
+
+	/** 만든 뒤에 부품을 바꾼 적이 있나 */
+	public boolean isChanged() {
+		return revision > 1;
 	}
 
 	public void checkEditable() {

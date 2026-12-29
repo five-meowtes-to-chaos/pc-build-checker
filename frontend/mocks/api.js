@@ -217,7 +217,13 @@ async function answer(method, url, req) {
     case 'POST builds/:code/explanation':
       return code === 'k7Qm2XwP9a' ? read('explanation') : { revision: 1, body: '예시 설명이에요. 서버가 생기면 견적에 맞는 설명이 나와요.', factOk: true }
     case 'POST builds/:code/share':
-      return { code: copy(code, { readOnly: true, shared: { date: '2026-12-24', total: getBuild(code).total, checked: getBuild(code).purchase.open } }).code }
+      return {
+        code: copy(code, {
+          readOnly: true,
+          shared: { date: '2026-12-24', total: getBuild(code).total, checked: getBuild(code).purchase.open },
+          purchase: { ...getBuild(code).purchase, open: false, reason: 'SHARED' },
+        }).code,
+      }
     case 'POST builds/:code/copy': {
       const { purchase: before } = getBuild(code)
       const reason = before.missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED'

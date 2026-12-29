@@ -98,11 +98,14 @@ public class Build {
 	}
 
 	/**
-	 * 구매가 잠긴 까닭. 마지막 간섭 확인이 지금 견적의 것이고 불가가 아니어야 열린다 (05 P1, P2).
+	 * 구매가 잠긴 까닭. 마지막 간섭 확인이 지금 견적의 것이고 불가가 아니어야 열린다 (05 P1, P2). 공유된 견적은 늘 잠긴다.
 	 *
-	 * @return INCOMPLETE, NOT_CHECKED, CHANGED, FAIL. 열렸으면 null
+	 * @return SHARED, INCOMPLETE, NOT_CHECKED, CHANGED, FAIL. 열렸으면 null
 	 */
 	public String purchaseClosedReason(Optional<LastCheck> lastCheck) {
+		if (isReadOnly()) {
+			return "SHARED";
+		}
 		if (!missingKinds().isEmpty()) {
 			return "INCOMPLETE";
 		}

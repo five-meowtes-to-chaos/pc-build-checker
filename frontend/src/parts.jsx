@@ -17,6 +17,7 @@ export const PURCHASE_CLOSED = {
   NOT_CHECKED: '간섭 확인을 먼저 해 주세요',
   CHANGED: '부품이 바뀌었어요. 간섭 확인을 다시 해 주세요',
   FAIL: '안 맞는 부품이 있어서 구매할 수 없어요',
+  SHARED: '공유된 견적은 구매할 수 없어요. 이 견적으로 새로 시작해 주세요',
 }
 const TRENDS = { LOW: '싼 편', HIGH: '비싼 편' }
 

@@ -160,7 +160,7 @@
   "explanation": null,
   "purchase": {
     "open": false,
-    "reason": "NOT_CHECKED",
+    "reason": "SHARED",
     "missing": [],
     "unchecked": []
   },

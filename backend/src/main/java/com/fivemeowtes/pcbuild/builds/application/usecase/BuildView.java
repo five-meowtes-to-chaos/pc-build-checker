@@ -20,7 +20,7 @@ public record BuildView(String code, String name, int revision, boolean readOnly
 		String verdict, List<CheckView.Issue> issues, Object performance, Object upgrade, Object explanation, Purchase purchase,
 		Object shared) {
 
-	/** @param reason INCOMPLETE, NOT_CHECKED, CHANGED, FAIL. 열렸으면 null */
+	/** @param reason SHARED, INCOMPLETE, NOT_CHECKED, CHANGED, FAIL. 열렸으면 null */
 	public record Purchase(boolean open, String reason, List<Kind> missing, List<String> unchecked) {
 	}
 

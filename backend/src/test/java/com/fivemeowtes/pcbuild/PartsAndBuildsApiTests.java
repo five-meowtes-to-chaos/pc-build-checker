@@ -131,7 +131,7 @@ class PartsAndBuildsApiTests {
 		assertThat(code).matches("[A-Za-z0-9]{10}");
 		Map<String, Object> body = readMap(get("/api/builds/" + code), "$");
 		assertThat(body.keySet()).containsExactlyInAnyOrder("code", "name", "revision", "readOnly", "variant", "siblingCode",
-				"otherBrand", "conditions", "budget", "total", "items", "verdict", "issues", "performance", "upgrade",
+				"otherBrand", "conditions", "budget", "total", "items", "verdict", "issues", "performance", "ramUpgrade", "upgrade",
 				"explanation", "purchase", "shared");
 		assertThat(body).containsEntry("revision", 1).containsEntry("readOnly", false).containsEntry("total", 0)
 			.containsEntry("items", List.of()).containsEntry("variant", null).containsEntry("conditions", null);

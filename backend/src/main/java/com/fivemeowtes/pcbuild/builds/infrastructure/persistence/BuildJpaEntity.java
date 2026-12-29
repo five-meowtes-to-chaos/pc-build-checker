@@ -42,6 +42,8 @@ class BuildJpaEntity {
 
 	private Long siblingBuildId;
 
+	private Long otherBrandBuildId;
+
 	private String entry;
 
 	private String variant;
@@ -71,6 +73,7 @@ class BuildJpaEntity {
 		name = build.getName();
 		originBuildId = build.getOriginBuildId();
 		siblingBuildId = build.getSiblingBuildId();
+		otherBrandBuildId = build.getOtherBrandBuildId();
 		entry = build.getEntry();
 		variant = build.getVariant();
 		conditions = build.getConditions();
@@ -85,7 +88,7 @@ class BuildJpaEntity {
 	}
 
 	Build toDomain() {
-		return Build.restore(id, code, name, originBuildId, siblingBuildId, entry, variant, conditions, budget, revision,
+		return Build.restore(id, code, name, originBuildId, siblingBuildId, otherBrandBuildId, entry, variant, conditions, budget, revision,
 				sharedAt, createdAt, updatedAt, items.stream().map(BuildItemJpaEntity::toDomain).toList());
 	}
 

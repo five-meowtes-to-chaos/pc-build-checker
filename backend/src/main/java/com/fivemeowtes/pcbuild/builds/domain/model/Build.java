@@ -23,7 +23,9 @@ public class Build {
 
 	private final Long originBuildId;
 
-	private final Long siblingBuildId;
+	private Long siblingBuildId;
+
+	private Long otherBrandBuildId;
 
 	private final String entry;
 
@@ -43,7 +45,7 @@ public class Build {
 
 	private final List<BuildItem> items;
 
-	private Build(Long id, String code, String name, Long originBuildId, Long siblingBuildId, String entry, String variant,
+	private Build(Long id, String code, String name, Long originBuildId, Long siblingBuildId, Long otherBrandBuildId, String entry, String variant,
 			Map<String, Object> conditions, Integer budget, int revision, LocalDateTime sharedAt, LocalDateTime createdAt,
 			LocalDateTime updatedAt, List<BuildItem> items) {
 		this.id = id;
@@ -51,6 +53,7 @@ public class Build {
 		this.name = name;
 		this.originBuildId = originBuildId;
 		this.siblingBuildId = siblingBuildId;
+		this.otherBrandBuildId = otherBrandBuildId;
 		this.entry = entry;
 		this.variant = variant;
 		this.conditions = conditions;
@@ -64,14 +67,20 @@ public class Build {
 
 	/** 직접 고르기로 시작하는 빈 견적 */
 	public static Build manual(String code, LocalDateTime now) {
-		return new Build(null, code, null, null, null, "MANUAL", null, null, null, 1, null, now, now, List.of());
+		return new Build(null, code, null, null, null, null, "MANUAL", null, null, null, 1, null, now, now, List.of());
+	}
+
+	/** 용도와 예산으로 추천한 견적 */
+	public static Build recommended(String code, String variant, Map<String, Object> conditions, int budget,
+			List<BuildItem> items, LocalDateTime now) {
+		return new Build(null, code, null, null, null, null, "PURPOSE", variant, conditions, budget, 1, null, now, now, items);
 	}
 
 	/** 저장해 둔 견적을 되살린다. */
-	public static Build restore(Long id, String code, String name, Long originBuildId, Long siblingBuildId, String entry, String variant,
-			Map<String, Object> conditions, Integer budget, int revision, LocalDateTime sharedAt, LocalDateTime createdAt,
+	public static Build restore(Long id, String code, String name, Long originBuildId, Long siblingBuildId, Long otherBrandBuildId,
+			String entry, String variant, Map<String, Object> conditions, Integer budget, int revision, LocalDateTime sharedAt, LocalDateTime createdAt,
 			LocalDateTime updatedAt, List<BuildItem> items) {
-		return new Build(id, code, name, originBuildId, siblingBuildId, entry, variant, conditions, budget, revision, sharedAt, createdAt,
+		return new Build(id, code, name, originBuildId, siblingBuildId, otherBrandBuildId, entry, variant, conditions, budget, revision, sharedAt, createdAt,
 				updatedAt, items);
 	}
 
@@ -84,12 +93,12 @@ public class Build {
 			ItemPrice price = item.priceFrom(parts.get(item.partId()));
 			return item.copy(price == null ? null : price.amount());
 		}).toList();
-		return new Build(null, newCode, name, id, null, entry, variant, conditions, budget, revision, now, now, now, copies);
+		return new Build(null, newCode, name, id, null, null, entry, variant, conditions, budget, revision, now, now, now, copies);
 	}
 
 	/** "이 견적으로 시작하기". 고칠 수 있는 새 견적이고 간섭 확인 전부터 시작한다 (05 3-4). */
 	public Build startFrom(String newCode, LocalDateTime now) {
-		return new Build(null, newCode, name, id, null, entry, variant, conditions, budget, 1, null, now, now,
+		return new Build(null, newCode, name, id, null, null, entry, variant, conditions, budget, 1, null, now, now,
 				getItems().stream().map(item -> item.copy(null)).toList());
 	}
 
@@ -101,6 +110,26 @@ public class Build {
 		items.addAll(replacements);
 		revision++;
 		updatedAt = now;
+	}
+
+	/** @param sibling 함께 나온 다른 안. 이미 저장해서 번호가 있어야 한다 */
+	public void linkSibling(Build sibling) {
+		siblingBuildId = sibling.id;
+	}
+
+	/** @param other 함께 나온 다른 브랜드 견적. 이미 저장해서 번호가 있어야 한다 */
+	public void linkOtherBrand(Build other) {
+		otherBrandBuildId = other.id;
+	}
+
+	/** 공유한 견적에서는 고칠 수 있는 다른 견적의 주소를 보여 주지 않는다. */
+	public boolean isComparable() {
+		return otherBrandBuildId != null && !isReadOnly();
+	}
+
+	/** 만든 뒤에 부품을 바꾼 적이 있나 */
+	public boolean isChanged() {
+		return revision > 1;
 	}
 
 	public void checkEditable() {
@@ -185,6 +214,10 @@ public class Build {
 
 	public Long getSiblingBuildId() {
 		return siblingBuildId;
+	}
+
+	public Long getOtherBrandBuildId() {
+		return otherBrandBuildId;
 	}
 
 	public String getEntry() {

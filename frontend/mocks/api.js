@@ -120,6 +120,8 @@ function questionsOf(purpose, owned) {
 function upgrade({ purpose, budget, game, ownedItems }) {
   const hasGpu = ownedItems.some(({ kind }) => kind === 'GPU')
   if (hasGpu && game?.gameGroup === 'LIGHT') return read('recommendation-no-change')
+  // 목록에 없는 CPU·그래픽카드는 성능 자료가 없다 (P11)
+  if (ownedItems.some(({ kind, partId }) => (kind === 'CPU' || kind === 'GPU') && !partId)) return { result: 'NO_PERFORMANCE_DATA', options: [], minimumBudget: null }
   const questions = questionsOf(purpose, ownedItems)
   if (questions.length > 0) return { result: 'NEED_INFO', options: [], minimumBudget: null, questions }
   if (!hasGpu) return read('recommendation-upgrade-no-gpu')

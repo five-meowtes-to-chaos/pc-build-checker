@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { AI_TASKS, FHD, FPS_TARGETS, GAME_GROUPS, PURPOSES, QHD, RAY_TRACING, RUNS_LOCALLY, UHD, VIDEO_WORKS } from '../options.js'
 import { PageHead } from '../Demo.jsx'
 import Recommend from './Recommend.jsx'
+import { KINDS } from '../parts.jsx'
 import Questions from '../Questions.jsx'
 import './Quote.css'
 
@@ -107,12 +108,12 @@ function Goal() {
         body: JSON.stringify(body),
       })
       if (!response.ok) throw new Error(`recommendations ${response.status}`)
-      const { result, options, minimumBudget, questions } = await response.json()
+      const { result, options, minimumBudget, questions, uncertain = [] } = await response.json()
       setAsked(result === 'NEED_INFO' ? { questions, body } : undefined)
       if (result === 'IMPOSSIBLE') {
         setFailure(`이 예산으로는 만들 수 없음. ${Math.ceil(minimumBudget / 10000)}만 원부터 만들 수 있어요`)
       } else if (result === 'NO_CHANGE' || result === 'NO_PERFORMANCE_DATA') {
-        setUpgradeResult(result)
+        setUpgradeResult({ result, uncertain })
       } else if (result !== 'NEED_INFO') {
         navigate(`/builds/${options[0].code}`)
       }
@@ -219,17 +220,22 @@ function Goal() {
                 {failure}
               </p>
               <div role="status">
-                {upgradeResult === 'NO_CHANGE' && (
+                {upgradeResult?.result === 'NO_CHANGE' && (
                   <>
                     <p>지금은 바꿀 부품이 없어요. 쓰던 부품 그대로도 괜찮아요</p>
+                    {upgradeResult.uncertain.map(({ kind, message }) => (
+                      <p key={kind}>
+                        {KINDS[kind]}: {message}
+                      </p>
+                    ))}
                     <button type="button" onClick={backToGoal}>
                       목표 다시 고르기
                     </button>
                   </>
                 )}
-                {upgradeResult === 'NO_PERFORMANCE_DATA' && (
+                {upgradeResult?.result === 'NO_PERFORMANCE_DATA' && (
                   <>
-                    <p>성능 자료가 없는 부품이 있어 추천하기 어려워요. 바꾸고 싶은 부품을 직접 골라 주세요</p>
+                    <p>성능 자료가 없는 부품이 있어 추천하기 어려워요. 부품끼리 맞는지는 직접 골라서 확인할 수 있어요</p>
                     <Link to="/pick">직접 고르기</Link>
                   </>
                 )}

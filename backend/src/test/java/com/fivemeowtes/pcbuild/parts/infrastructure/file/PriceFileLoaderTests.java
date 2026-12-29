@@ -3,6 +3,7 @@ package com.fivemeowtes.pcbuild.parts.infrastructure.file;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,6 +12,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,14 @@ import com.fivemeowtes.pcbuild.TestcontainersConfiguration;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PriceCommandUseCase;
 import com.jayway.jsonpath.JsonPath;
 
+import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.exception.SdkClientException;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
+import software.amazon.awssdk.services.s3.model.S3Object;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 상품번호와 가격은 시험용으로 지어낸 값이다. */
@@ -120,8 +130,66 @@ class PriceFileLoaderTests {
 	@Test
 	void 폴더가_없거나_비워_두어도_서버는_멈추지_않는다() {
 		load();
-		new PriceFileLoader(prices, json, clock, "").loadRecent();
+		new PriceFileLoader(prices, json, clock, "", "").loadRecent();
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM part_price", Integer.class)).isZero();
+	}
+
+	@Test
+	void S3에서도_그날_파일을_모두_읽는다() throws IOException {
+		write(TODAY, 1, item("111", TODAY, 1000, "05:10:00"));
+		write(TODAY.minusDays(1), 3, item("111", TODAY.minusDays(1), 900, "05:10:00"));
+		new PriceFileLoader(prices, json, clock, new S3PriceSource(new FakeS3(folder), "bucket")).loadRecent();
+		assertThat(jdbc.queryForList("SELECT unit_price FROM part_price ORDER BY price_date", Integer.class)).isEqualTo(List.of(900, 1000));
+	}
+
+	@Test
+	void S3에_접속하지_못해도_서버는_멈추지_않는다() {
+		new PriceFileLoader(prices, json, clock, new S3PriceSource(new FakeS3(null), "bucket")).loadRecent();
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM part_price", Integer.class)).isZero();
+	}
+
+	/** 폴더를 버킷처럼 보여 준다. 폴더가 null이면 접속이 안 되는 S3다. */
+	record FakeS3(Path folder) implements S3Client {
+
+		@Override
+		public ListObjectsV2Response listObjectsV2(ListObjectsV2Request request) {
+			if (folder == null) {
+				throw SdkClientException.create("접속 실패");
+			}
+			try (Stream<Path> files = Files.walk(folder)) {
+				return ListObjectsV2Response.builder()
+					.contents(files.filter(Files::isRegularFile)
+						.map(file -> "prices/" + folder.relativize(file).toString().replace('\\', '/'))
+						.filter(key -> key.startsWith(request.prefix()))
+						.map(key -> S3Object.builder().key(key).build())
+						.toList())
+					.build();
+			}
+			catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		}
+
+		@Override
+		public ResponseBytes<GetObjectResponse> getObjectAsBytes(GetObjectRequest request) {
+			try {
+				byte[] body = Files.readAllBytes(folder.resolve(request.key().substring("prices/".length())));
+				return ResponseBytes.fromByteArray(GetObjectResponse.builder().build(), body);
+			}
+			catch (IOException e) {
+				throw new UncheckedIOException(e);
+			}
+		}
+
+		@Override
+		public String serviceName() {
+			return "s3";
+		}
+
+		@Override
+		public void close() {
+		}
+
 	}
 
 	// ---------- 가격 흐름 ----------
@@ -203,7 +271,7 @@ class PriceFileLoaderTests {
 	// ---------- 도우미 ----------
 
 	void load() {
-		new PriceFileLoader(prices, json, clock, folder.toString()).loadRecent();
+		new PriceFileLoader(prices, json, clock, folder.toString(), "").loadRecent();
 	}
 
 	/** 수집기(collect.py)가 쓰는 모양 그대로 */

@@ -276,6 +276,9 @@ async function answer(method, url, req) {
     }
     case 'POST builds/:code/purchases':
       return purchase(getBuild(code), (await json(req)).route)
+    // 화면 주소에 ?sample을 붙이면 측정한 뒤의 모양을 예시 숫자로 본다. 진짜 결과는 서버의 accuracy/results.json에 있다
+    case 'GET accuracy':
+      return read(req.headers.referer?.includes('sample') ? 'accuracy-sample' : 'accuracy')
     case 'GET parts/:code/prices':
       return pricesOf(Number(code))
     case 'POST owned-parts/:code': {

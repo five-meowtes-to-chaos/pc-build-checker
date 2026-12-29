@@ -1,0 +1,192 @@
+{
+  "measured": false,
+  "metrics": [
+    {
+      "key": "SCREENSHOT",
+      "name": "① 스크린샷 인식 정확도",
+      "value": null,
+      "unit": "%",
+      "target": 90.0,
+      "comparison": "AT_LEAST",
+      "cases": 120,
+      "caseUnit": "칸",
+      "measuredOn": null,
+      "passed": null,
+      "note": "PC 스크린샷 30쌍의 CPU · 보드 · 램 · 그래픽카드 120칸을 정답표와 자동 비교",
+      "details": []
+    },
+    {
+      "key": "COMPATIBILITY",
+      "name": "② 추천 견적 호환 오류",
+      "value": null,
+      "unit": "%",
+      "target": 0.0,
+      "comparison": "AT_MOST",
+      "cases": 100,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "조건 100개로 만든 견적을 간섭 확인 코드로 다시 검사하고 10개는 사람이 검수",
+      "details": []
+    },
+    {
+      "key": "PERFORMANCE",
+      "name": "③ 목표 성능 달성",
+      "value": null,
+      "unit": "%",
+      "target": 90.0,
+      "comparison": "AT_LEAST",
+      "cases": null,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "예산이 충분한 조건만 셈. 게임은 \"쾌적\"만 달성으로 셈. 가장 빠른 조합도 못 닿는 조건은 미리 빼고 개수를 따로 적음",
+      "details": [
+        {
+          "key": "LIMIT_NOTICE",
+          "name": "뺀 조건에 한계 안내가 뜬 비율",
+          "value": null,
+          "unit": "%",
+          "target": 100.0,
+          "comparison": "AT_LEAST",
+          "cases": null,
+          "caseUnit": "개",
+          "measuredOn": null,
+          "passed": null,
+          "note": null,
+          "details": []
+        }
+      ]
+    },
+    {
+      "key": "EXPLANATION",
+      "name": "④ 설명 문장 사실 일치",
+      "value": null,
+      "unit": "%",
+      "target": 98.0,
+      "comparison": "AT_LEAST",
+      "cases": 100,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "틀린 사실이 하나라도 있으면 그 설명은 실패. 부품명 · 가격 · 숫자를 코드로 대조하고 20개는 사람이 평가",
+      "details": [
+        {
+          "key": "FATAL",
+          "name": "치명 오류 (견적에 없는 부품, 틀린 총액, 판정과 반대되는 문장)",
+          "value": null,
+          "unit": "건",
+          "target": 0.0,
+          "comparison": "AT_MOST",
+          "cases": 100,
+          "caseUnit": "개",
+          "measuredOn": null,
+          "passed": null,
+          "note": null,
+          "details": []
+        }
+      ]
+    },
+    {
+      "key": "BUDGET",
+      "name": "⑤ 예산 안 비율",
+      "value": null,
+      "unit": "%",
+      "target": 100.0,
+      "comparison": "AT_LEAST",
+      "cases": null,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "처음 보여 주는 견적(예산 안 최선)의 총액이 입력 예산 이하인지. 1원이라도 넘으면 실패. 최소 구성보다 낮은 예산은 따로 셈",
+      "details": [
+        {
+          "key": "LOW_BUDGET_NOTICE",
+          "name": "최소 구성보다 낮은 예산에 \"만들 수 없음\" 안내가 뜬 비율",
+          "value": null,
+          "unit": "%",
+          "target": 100.0,
+          "comparison": "AT_LEAST",
+          "cases": 5,
+          "caseUnit": "개",
+          "measuredOn": null,
+          "passed": null,
+          "note": null,
+          "details": []
+        }
+      ]
+    }
+  ],
+  "community": [
+    {
+      "key": "COMMUNITY_COMPATIBILITY",
+      "name": "호환 · 간섭 오류",
+      "value": null,
+      "unit": "건",
+      "target": 0.0,
+      "comparison": "AT_MOST",
+      "cases": 20,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "커뮤니티 견적 요청 글 20개의 조건으로 만든 우리 견적",
+      "details": []
+    },
+    {
+      "key": "COMMUNITY_BUDGET",
+      "name": "예산 안",
+      "value": null,
+      "unit": "개",
+      "target": 19.0,
+      "comparison": "AT_LEAST",
+      "cases": 19,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "예산이 적힌 글 19개. 같은 글의 판매처 견적은 10개가 예산 안",
+      "details": []
+    },
+    {
+      "key": "COMMUNITY_CATCH",
+      "name": "회원 지적을 우리 판정도 잡음",
+      "value": null,
+      "unit": "개",
+      "target": 11.0,
+      "comparison": "AT_LEAST",
+      "cases": 13,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "우리 판정 범위 안의 지적이 있는 글 13개. 범위 밖 지적(구매 경로 등)은 따로 보고",
+      "details": []
+    },
+    {
+      "key": "COMMUNITY_TOTAL",
+      "name": "판매처 견적과 총액 차이",
+      "value": null,
+      "unit": "원",
+      "target": null,
+      "comparison": "NONE",
+      "cases": 19,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "목표 없이 숫자만 보고. 판매처는 예산에, 우리는 목표에 맞춰 짜서 기준이 다름",
+      "details": []
+    },
+    {
+      "key": "COMMUNITY_BALANCE",
+      "name": "부품 균형 경고",
+      "value": null,
+      "unit": "건",
+      "target": null,
+      "comparison": "NONE",
+      "cases": 20,
+      "caseUnit": "개",
+      "measuredOn": null,
+      "passed": null,
+      "note": "목표 없이 숫자만 보고",
+      "details": []
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import com.fivemeowtes.pcbuild.builds.application.port.CheckPort;
 import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
+import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
 import com.fivemeowtes.pcbuild.builds.domain.model.LastCheck;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
 import com.fivemeowtes.pcbuild.check.BuildRules;
@@ -63,10 +64,26 @@ class CheckAdapter implements CheckPort {
 	}
 
 	@Override
+	public String verdictReplacing(Build build, Map<Long, ListedPart> found, BuildItem item, ListedPart replacement) {
+		List<BuildItem> items = build.getItems().stream().map(each -> each.equals(item) ? item.replacedBy(replacement) : each).toList();
+		Map<Long, ListedPart> all = new HashMap<>(found);
+		all.put(replacement.partId(), replacement);
+		return name(BuildRules.verdict(BuildRules.check(RuleParts.toPcBuild(build, items, all))));
+	}
+
+	@Override
 	public void record(Build build, String verdict, List<CheckView.Issue> issues, LocalDateTime now) {
 		jdbc.sql("INSERT INTO check_run (build_id, revision, verdict, issues, created_at) VALUES (?, ?, ?, ?, ?)")
 			.params(build.getId(), build.getRevision(), verdict, json.writeValueAsString(issues), now)
 			.update();
+	}
+
+	@Override
+	public void copyLast(long fromBuildId, long toBuildId) {
+		jdbc.sql("""
+				INSERT INTO check_run (build_id, revision, verdict, issues, created_at)
+				SELECT ?, revision, verdict, issues, created_at FROM check_run WHERE build_id = ? ORDER BY id DESC LIMIT 1
+				""").params(toBuildId, fromBuildId).update();
 	}
 
 	@Override

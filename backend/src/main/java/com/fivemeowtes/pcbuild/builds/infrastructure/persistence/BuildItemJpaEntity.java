@@ -52,6 +52,8 @@ class BuildItemJpaEntity {
 	@JdbcTypeCode(SqlTypes.JSON)
 	private Map<String, Object> customSpec;
 
+	private Integer sharedPrice;
+
 	protected BuildItemJpaEntity() {
 	}
 
@@ -65,6 +67,7 @@ class BuildItemJpaEntity {
 		this.unknown = item.unknown();
 		this.customName = item.customName();
 		this.customSpec = item.customSpec();
+		this.sharedPrice = item.sharedPrice();
 	}
 
 	Long getId() {
@@ -72,7 +75,7 @@ class BuildItemJpaEntity {
 	}
 
 	BuildItem toDomain() {
-		return new BuildItem(id, kind, partId, quantity, owned, assumed, unknown, customName, customSpec);
+		return new BuildItem(id, kind, partId, quantity, owned, assumed, unknown, customName, customSpec, sharedPrice);
 	}
 
 }

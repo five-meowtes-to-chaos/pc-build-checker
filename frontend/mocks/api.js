@@ -41,6 +41,7 @@ function verdictOf(items) {
 
 // 간섭 확인 (API 초안 3-5). 판정은 견적에 있는 것을 그대로 쓰고, 3D가 쓸 치수를 붙인다. dimensions.json에 없는 부품은 치수를 모르는 것으로 둔다
 function check(build) {
+  if (build.readOnly) return { status: 409, error: 'READ_ONLY' }
   if (build.purchase.reason === 'INCOMPLETE') return { status: 409, error: 'INCOMPLETE' }
   const { code, revision, verdict, issues } = build
   const dimensions = dimensionsOf(build)
@@ -264,7 +265,7 @@ async function answer(method, url, req) {
       return {
         code: copy(code, {
           readOnly: true,
-          shared: { date: '2026-12-24', total: getBuild(code).total, checked: getBuild(code).purchase.open },
+          shared: { date: '2026-12-24', total: getBuild(code).total, checked: [null, 'FAIL'].includes(getBuild(code).purchase.reason) },
           purchase: { ...getBuild(code).purchase, open: false, reason: 'SHARED' },
         }).code,
       }

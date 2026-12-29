@@ -94,12 +94,13 @@ function Variants({ build }) {
 }
 
 // 업그레이드에서 이 부품을 왜 바꾸는지 (04 F7)
-function Reason({ ownedName, message, alternatives }) {
+function Reason({ ownedName, message, uncertain, alternatives }) {
   return (
     <div className="build-reason">
       <p>
         {ownedName && `지금 ${ownedName}: `}
         {message}
+        {uncertain && ` (${uncertain})`}
       </p>
       {alternatives.length > 0 && (
         <>
@@ -225,6 +226,8 @@ function BuildView({ code }) {
   // 업그레이드면 새로 사는 부품만 보여 준다 (07 S5)
   const items = upgrade ? build.items.filter(({ owned }) => !owned) : build.items
   const kept = build.items.filter((item) => !items.includes(item))
+  // 가진 부품의 성능이 추정값이라 바꿀지가 애매한 부품. 브라우저에 저장한 옛 덱에는 이 칸이 없다
+  const uncertainOf = (kind) => upgrade?.uncertain?.find((each) => each.kind === kind)?.message
   const pickUrl = `/pick?build=${code}`
   const isIncomplete = purchase.reason === 'INCOMPLETE'
   // 서버는 확인 전에도 판정을 주지만, 화면은 간섭 확인을 누르기 전이면 "확인 전"으로 둔다 (05 3-1, P2)
@@ -266,11 +269,11 @@ function BuildView({ code }) {
               <Item key={`${item.kind}-${index}`} item={item} pickUrl={pickUrl}>
                 <Thumb kind={item.kind} />
                 {item.price && <PriceHistory name={item.name} partId={item.partId} />}
-                {upgrade?.replace.filter(({ kind }) => kind === item.kind).map((part) => <Reason key={part.kind} {...part} />)}
+                {upgrade?.replace.filter(({ kind }) => kind === item.kind).map((part) => <Reason key={part.kind} {...part} uncertain={uncertainOf(part.kind)} />)}
               </Item>
             ))}
           </ul>
-          {kept.length > 0 && <p className="build-sub">그대로 쓰는 부품: {kept.map(({ kind }) => KINDS[kind]).join(', ')}</p>}
+          {kept.length > 0 && <p className="build-sub">그대로 쓰는 부품: {kept.map(({ kind }) => KINDS[kind] + (uncertainOf(kind) ? ` (${uncertainOf(kind)})` : '')).join(', ')}</p>}
         </section>
         </div>
 

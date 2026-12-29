@@ -2,6 +2,7 @@ package com.fivemeowtes.pcbuild.builds.application.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -95,13 +96,29 @@ class ExplanationService implements ExplanationUseCase {
 	}
 
 	/** 견적 읽기(3-3)와 같은 값으로 사실을 모은다. 화면에 보이는 숫자와 설명의 숫자가 같아야 하기 때문이다 */
-	@SuppressWarnings("unchecked")
 	static ExplanationFacts factsOf(BuildView view) {
 		List<ExplanationFacts.Line> items = view.items().stream().map(ExplanationService::lineOf).toList();
 		List<ExplanationFacts.Issue> issues = view.issues().stream().map(ExplanationService::issueOf).toList();
-		Map<String, Object> performance = view.performance() instanceof Map<?, ?> map ? (Map<String, Object>) map : null;
 		return new ExplanationFacts(view.conditions(), view.budget(), view.total(), items, view.verdict(), issues,
-				performance);
+				performanceOf(view.performance()));
+	}
+
+	/** 예상 성능(#34)에서 설명에 쓸 수 있는 값. 자료가 없으면 숫자 없이 안내만 넘긴다 */
+	private static Map<String, Object> performanceOf(BuildView.Performance performance) {
+		if (performance == null) {
+			return null;
+		}
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put("level", performance.level());
+		values.put("target", performance.target());
+		values.put("value", performance.value());
+		values.put("unit", performance.unit());
+		values.put("gpuFps", performance.gpuFps());
+		values.put("cpuFps", performance.cpuFps());
+		values.put("bottleneck", performance.bottleneck() == null ? null : performance.bottleneck().name());
+		values.put("estimated", performance.estimated());
+		values.put("notice", performance.notice());
+		return values;
 	}
 
 	private static ExplanationFacts.Line lineOf(Map<String, Object> item) {

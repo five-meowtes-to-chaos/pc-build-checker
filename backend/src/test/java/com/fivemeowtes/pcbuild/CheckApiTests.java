@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
+import jakarta.persistence.EntityManager;
+
 /** 간섭 확인 (#42)과 구매 (#43). 부품과 가격은 시험용으로 지어낸 값이다. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
@@ -36,6 +38,9 @@ class CheckApiTests {
 
 	@Autowired
 	JdbcTemplate jdbc;
+
+	@Autowired
+	EntityManager entities;
 
 	/** 모두 통과하는 견적 하나와, 그래픽카드와 케이스를 바꿔 볼 후보 */
 	@BeforeEach
@@ -227,6 +232,17 @@ class CheckApiTests {
 		assertClosed(code, "안 맞는 부품이 있어서 구매할 수 없어요");
 		put(code, "GPU", "");
 		assertClosed(code, "부품 8종을 모두 골라 주세요");
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_demo", Integer.class)).isZero();
+	}
+
+	@Test
+	void 공유된_견적은_간섭_확인을_통과했어도_구매가_열리지_않는다() {
+		String code = checkedBuild();
+		assertThat(read(get("/api/builds/" + code), "$.purchase.open")).isEqualTo(true);
+		jdbc.update("UPDATE build SET shared_at = NOW() WHERE code = ?", code);
+		entities.clear(); // jdbc로 바꾼 값을 다시 읽게 한다
+		assertThat(readMap(get("/api/builds/" + code), "$.purchase")).containsEntry("open", false).containsEntry("reason", "SHARED");
+		assertClosed(code, "공유된 견적은 구매할 수 없어요. 이 견적으로 새로 시작해 주세요");
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_demo", Integer.class)).isZero();
 	}
 

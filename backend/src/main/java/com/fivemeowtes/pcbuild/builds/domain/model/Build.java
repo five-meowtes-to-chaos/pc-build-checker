@@ -120,6 +120,11 @@ public class Build {
 		return items.stream().map(BuildItem::partId).filter(Objects::nonNull).distinct().toList();
 	}
 
+	/** 새로 사는 부품의 가격 합계 */
+	public int totalFrom(Map<Long, ListedPart> parts) {
+		return items.stream().map(item -> item.priceFrom(parts.get(item.partId()))).filter(Objects::nonNull).mapToInt(ItemPrice::amount).sum();
+	}
+
 	/** 정해진 종류 순서로, 같은 종류 안에서는 넣은 순서로 */
 	public List<BuildItem> getItems() {
 		return items.stream()

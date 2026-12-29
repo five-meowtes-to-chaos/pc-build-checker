@@ -3,7 +3,6 @@ package com.fivemeowtes.pcbuild.builds.application.service;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 
@@ -11,9 +10,9 @@ import com.fivemeowtes.pcbuild.builds.application.port.CheckPort;
 import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Purchase;
+import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
-import com.fivemeowtes.pcbuild.builds.domain.model.ItemPrice;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
 import com.fivemeowtes.pcbuild.builds.domain.repository.BuildRepository;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
@@ -37,14 +36,13 @@ class BuildViewAssembler {
 	BuildView toView(Build build) {
 		List<BuildItem> items = build.getItems();
 		Map<Long, ListedPart> found = parts.findParts(build.partIds());
-		int total = items.stream().map(item -> item.priceFrom(found.get(item.partId()))).filter(Objects::nonNull).mapToInt(ItemPrice::amount).sum();
 		String siblingCode = build.getSiblingBuildId() == null ? null
 				: builds.findById(build.getSiblingBuildId()).map(Build::getCode).orElse(null);
 		CheckPort.Judged judged = checks.judge(build, found);
 		return new BuildView(build.getCode(), build.getName(), build.getRevision(), build.isReadOnly(),
-				build.getVariant(), siblingCode, null, build.getConditions(), build.getBudget(), total,
+				build.getVariant(), siblingCode, null, build.getConditions(), build.getBudget(), build.totalFrom(found),
 				items.stream().map(item -> toItem(item, found)).toList(), judged.verdict(), judged.issues(), null, null, null,
-				purchaseOf(build), null);
+				purchaseOf(build, judged.issues()), null);
 	}
 
 	private static Map<String, Object> toItem(BuildItem item, Map<Long, ListedPart> found) {
@@ -71,10 +69,15 @@ class BuildViewAssembler {
 		return body;
 	}
 
-	private Purchase purchaseOf(Build build) {
+	private Purchase purchaseOf(Build build, List<CheckView.Issue> issues) {
 		String reason = build.purchaseClosedReason(checks.findLast(build.getId()));
-		// unchecked(몰라서 확인하지 못한 항목)는 구매 API에서 채운다 (#43)
-		return new Purchase(reason == null, reason, build.missingKinds(), List.of());
+		// 부품을 몰라 확인하지 못한 항목은 구매 직전에 한 번 더 보여 준다 (05 P9)
+		List<String> unchecked = issues.stream()
+			.filter(issue -> issue.check().equals("DATA_MISSING"))
+			.map(CheckView.Issue::message)
+			.distinct()
+			.toList();
+		return new Purchase(reason == null, reason, build.missingKinds(), unchecked);
 	}
 
 }

@@ -31,4 +31,7 @@ public interface CheckPort {
 
 	Optional<LastCheck> findLast(long buildId);
 
+	/** 기록해 둔 판정. 구매는 불가가 없을 때만 열려서 stopAt은 늘 null로 준다. */
+	Judged findRecorded(long checkId);
+
 }

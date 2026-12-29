@@ -57,9 +57,9 @@ class BuildTests {
 		}
 		int now = build.getRevision();
 		assertThat(build.purchaseClosedReason(Optional.empty())).isEqualTo("NOT_CHECKED");
-		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(now - 1, false)))).isEqualTo("CHANGED");
-		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(now, true)))).isEqualTo("FAIL");
-		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(now, false)))).isNull();
+		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(1, now - 1, false)))).isEqualTo("CHANGED");
+		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(1, now, true)))).isEqualTo("FAIL");
+		assertThat(build.purchaseClosedReason(Optional.of(new LastCheck(1, now, false)))).isNull();
 	}
 
 	@Test

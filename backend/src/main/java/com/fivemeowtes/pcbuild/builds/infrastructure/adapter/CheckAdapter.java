@@ -27,6 +27,7 @@ import com.fivemeowtes.pcbuild.check.Part;
 import com.fivemeowtes.pcbuild.check.PcBuild;
 import com.fivemeowtes.pcbuild.check.Verdict;
 
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 견적을 판정 규칙(check)에 넘기고, 걸린 항목에 고칠 부품을 붙인다. 확인한 기록도 여기서 읽고 쓴다. */
@@ -70,10 +71,20 @@ class CheckAdapter implements CheckPort {
 
 	@Override
 	public Optional<LastCheck> findLast(long buildId) {
-		return jdbc.sql("SELECT revision, verdict FROM check_run WHERE build_id = ? ORDER BY id DESC LIMIT 1")
+		return jdbc.sql("SELECT id, revision, verdict FROM check_run WHERE build_id = ? ORDER BY id DESC LIMIT 1")
 			.param(buildId)
-			.query((row, index) -> new LastCheck(row.getInt("revision"), row.getString("verdict").equals("FAIL")))
+			.query((row, index) -> new LastCheck(row.getLong("id"), row.getInt("revision"), row.getString("verdict").equals("FAIL")))
 			.optional();
+	}
+
+	@Override
+	public Judged findRecorded(long checkId) {
+		return jdbc.sql("SELECT verdict, issues FROM check_run WHERE id = ?")
+			.param(checkId)
+			.query((row, index) -> new Judged(row.getString("verdict"), null,
+					json.readValue(row.getString("issues"), new TypeReference<List<CheckView.Issue>>() {
+					})))
+			.single();
 	}
 
 	private List<CheckView.Issue> issues(PcBuild build, List<CheckResult> results) {

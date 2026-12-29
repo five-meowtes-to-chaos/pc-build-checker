@@ -43,11 +43,14 @@ class FactCheckerTests {
 		assertTrue(found.get(0).type().fatal());
 		assertEquals(List.of(Type.PART), types("CPU는 라이젠7 9800X3D예요."));
 		assertEquals(List.of(Type.PART), types("i5-14600K와 함께 써요."));
+		assertEquals(List.of(Type.PART), types("RTX  6000으로 구성했어요."));
 	}
 
 	@Test
 	void 띄어쓰기와_영어_이름이_달라도_같은_모델이다() {
 		assertEquals(List.of(), types("RTX5070과 Ryzen 7 7800X3D 조합이에요."));
+		assertEquals(List.of(), types("CPU는 7800X3D예요."));
+		assertEquals(List.of(Type.PART), types("CPU는 9800X3D예요."));
 	}
 
 	@Test
@@ -55,6 +58,7 @@ class FactCheckerTests {
 		assertEquals(List.of(Type.MONEY), types("합계는 290만 원이에요."));
 		assertEquals(List.of(Type.MONEY), types("그래픽카드는 1,400,000원이에요."));
 		assertEquals(List.of(Type.MONEY), types("합계는 286만 2,000원이에요."));
+		assertEquals(List.of(Type.MONEY), types("합계는 287만 원이에요."));
 	}
 
 	@Test
@@ -96,6 +100,7 @@ class FactCheckerTests {
 		Map<String, Object> performance = Map.of("level", "GOOD", "target", 60, "value", 78.6, "gpuFps", 78.6, "cpuFps", 130);
 		ExplanationFacts facts = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), performance);
 		assertEquals(List.of(), FactChecker.check("예상 성능은 78프레임으로 목표 60프레임을 넘어요. CPU는 130프레임까지 버텨요.", facts));
+		assertEquals(List.of(new Mismatch(Type.NUMBER, "79")), FactChecker.check("예상 성능은 79프레임이에요.", facts));
 	}
 
 	@Test

@@ -54,7 +54,7 @@ class ExplanationServiceTests {
 	static final ListedPart GPU = new ListedPart(161, Kind.GPU, "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB", true,
 			new ItemPrice(1398920, DAY, false, "NORMAL", false), Map.of());
 
-	static final Build BUILD = Build.restore(7L, "k7Qm2XwP9a", null, null, null, null, "MANUAL", null, null, null, 3, null,
+	static final Build BUILD = Build.restore(7L, "k7Qm2XwP9a", null, null, null, null, "MANUAL", null, null, null, null, 3, null,
 			LocalDateTime.of(2026, 12, 29, 9, 0), LocalDateTime.of(2026, 12, 29, 9, 0),
 			List.of(new BuildItem(1L, Kind.GPU, 161L, 1, false, false, false, null, null, null)));
 

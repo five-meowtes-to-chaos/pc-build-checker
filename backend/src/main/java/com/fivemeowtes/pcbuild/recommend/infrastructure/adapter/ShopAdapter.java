@@ -1,5 +1,6 @@
 package com.fivemeowtes.pcbuild.recommend.infrastructure.adapter;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -29,8 +30,13 @@ class ShopAdapter implements PartPort {
 			.toList();
 	}
 
+	@Override
+	public List<Item> findByIds(Collection<Long> partIds) {
+		return parts.findPartsByIds(partIds).stream().map(ShopAdapter::toItem).toList();
+	}
+
 	private static Item toItem(PartView part) {
-		return new Item(part.partId(), part.kind(), part.name(), part.price().amount(), part.spec());
+		return new Item(part.partId(), part.kind(), part.name(), part.price() == null ? 0 : part.price().amount(), part.spec());
 	}
 
 }

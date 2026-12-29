@@ -8,7 +8,10 @@ import java.util.List;
  */
 public record Recommendation(List<Side> sides, Integer minimumBudget) {
 
-	/** @param options 먼저 보여 줄 견적부터 */
+	/**
+	 * @param brand 그래픽카드를 그대로 쓰는 업그레이드면 null
+	 * @param options 먼저 보여 줄 견적부터
+	 */
 	public record Side(Brand brand, List<Option> options) {
 	}
 

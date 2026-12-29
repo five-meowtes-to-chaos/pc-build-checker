@@ -42,10 +42,13 @@ public final class FactChecker {
 
 	/** 그래픽카드와 CPU 모델명. 띄어쓰기와 대소문자는 무시하고 비교한다 */
 	private static final Pattern MODEL = Pattern.compile(
-			"(?i)(?:RTX|GTX)\\s?\\d{3,4}(?:\\s?Ti)?(?:\\s?SUPER)?" + "|RX\\s?\\d{3,4}(?:\\s?(?:XTX|XT|GRE))?"
-					+ "|(?:라이젠|Ryzen)\\s?\\d\\s?\\d{4}(?:X3D|XT|X|G|F)?" + "|i[3579]-?\\d{4,5}(?:KF|KS|K|F|T)?"
-					+ "|(?:코어\\s?울트라|Core\\s?Ultra|Ultra)\\s?\\d\\s?\\d{3}(?:KF|K|F)?"
+			"(?i)(?:RTX|GTX)\\s*\\d{3,4}(?:\\s*Ti)?(?:\\s*SUPER)?" + "|RX\\s*\\d{3,4}(?:\\s*(?:XTX|XT|GRE))?"
+					+ "|(?:라이젠|Ryzen)\\s*\\d\\s*\\d{4}(?:X3D|XT|X|G|F)?" + "|i[3579]-?\\d{4,5}(?:KF|KS|K|F|T)?"
+					+ "|(?:코어\\s*울트라|Core\\s*Ultra|Ultra)\\s*\\d\\s*\\d{3}(?:KF|K|F)?"
 					+ "|(?<![\\w-])\\d{4}X3D|(?<![\\w-])\\d{4,5}(?:KF|K)(?![\\w])");
+
+	/** "라이젠7 7800X3D"와 "7800X3D", "i5-14600K"와 "14600K"를 같은 CPU로 본다 */
+	private static final Pattern CPU_SERIES = Pattern.compile("^(?:라이젠\\d|I[3579])(\\d{4,5}.*)$");
 
 	/** 286만 2,730원, 286만 원, 28.6만 원 */
 	private static final Pattern MAN_WON = Pattern.compile("(\\d[\\d,]*(?:\\.\\d+)?)\\s*만\\s*(?:(\\d[\\d,]*)\\s*)?원");
@@ -112,9 +115,9 @@ public final class FactChecker {
 		while (matcher.find()) {
 			double man = parse(matcher.group(1));
 			long amount = Math.round(man * 10_000) + (matcher.group(2) == null ? 0 : Math.round(parse(matcher.group(2))));
-			// "286만 원"은 만 원 아래를 버리거나 반올림한 값으로 본다. "28.6만 원"은 천 원까지
-			long tolerance = matcher.group(2) != null ? 0 : man == Math.floor(man) ? 10_000 : 1_000;
-			if (!matches(amount, tolerance, money)) {
+			// "286만 원"은 만 원 아래를 버리거나 반올림한 값, "28.6만 원"은 천 원 아래를 버리거나 반올림한 값
+			long unit = matcher.group(2) != null ? 1 : man == Math.floor(man) ? 10_000 : 1_000;
+			if (!matches(amount, unit, money)) {
 				found.add(new Mismatch(Type.MONEY, matcher.group().strip()));
 			}
 			matcher.appendReplacement(rest, " ");
@@ -124,8 +127,8 @@ public final class FactChecker {
 		StringBuilder rest2 = new StringBuilder();
 		while (matcher.find()) {
 			long amount = Math.round(parse(matcher.group(1)));
-			long tolerance = amount % 1_000 == 0 ? 1_000 : 0;
-			if (!matches(amount, tolerance, money)) {
+			long unit = amount % 1_000 == 0 ? 1_000 : 1;
+			if (!matches(amount, unit, money)) {
 				found.add(new Mismatch(Type.MONEY, matcher.group().strip()));
 			}
 			matcher.appendReplacement(rest2, " ");
@@ -134,9 +137,11 @@ public final class FactChecker {
 		return rest2.toString();
 	}
 
-	/** tolerance보다 작게 차이 나면 같은 값으로 본다. 만 원 아래를 버린 값은 9,999원까지 차이 날 수 있다 */
-	private static boolean matches(long amount, long tolerance, Set<Integer> money) {
-		return money.stream().anyMatch(fact -> tolerance == 0 ? fact == amount : Math.abs(fact - amount) < tolerance);
+	/** 견적의 가격을 unit 아래에서 버리거나 반올림한 값과 같아야 한다. 올린 값(2,862,730원 → 287만 원)은 틀린 것이다 */
+	private static boolean matches(long amount, long unit, Set<Integer> money) {
+		return money.stream()
+			.anyMatch(fact -> amount == fact || amount == Math.floorDiv(fact, unit) * unit
+					|| amount == Math.round(fact / (double) unit) * unit);
 	}
 
 	/** 남은 숫자는 견적의 글자와 값에 있는 숫자여야 한다. 1~10은 개수나 순서로 흔히 쓰여 넘긴다 */
@@ -146,9 +151,8 @@ public final class FactChecker {
 		while (matcher.find()) {
 			double value = parse(matcher.group());
 			boolean small = value >= 1 && value <= 10 && value == Math.floor(value);
-			// 소수점을 버린 프레임(78.6 → 78)도 맞는 값이다 (API 초안 3-3)
-			boolean known = allowed.stream()
-				.anyMatch(fact -> fact == value || Math.floor(fact) == value || Math.round(fact) == value);
+			// 소수점을 버린 프레임(78.6 → 78)은 맞는 값이다. 반올림(79)은 쓰지 않는다 (API 초안 3-3)
+			boolean known = allowed.stream().anyMatch(fact -> fact == value || Math.floor(fact) == value);
 			if (!small && !known) {
 				found.add(new Mismatch(Type.NUMBER, matcher.group()));
 			}
@@ -225,8 +229,10 @@ public final class FactChecker {
 	}
 
 	private static String normalize(String model) {
-		return model.replaceAll("\\s|-", "").toUpperCase(Locale.ROOT).replace("RYZEN", "라이젠").replace("COREULTRA", "ULTRA")
+		String key = model.replaceAll("\\s|-", "").toUpperCase(Locale.ROOT).replace("RYZEN", "라이젠").replace("COREULTRA", "ULTRA")
 			.replace("코어울트라", "ULTRA");
+		Matcher cpu = CPU_SERIES.matcher(key);
+		return cpu.matches() ? cpu.group(1) : key;
 	}
 
 	private static double parse(String number) {

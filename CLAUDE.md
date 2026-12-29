@@ -7,7 +7,8 @@ PC 견적 + 조립 간섭 확인 서비스의 코드 레포 (팀 five-meowtes-to
 | 알고 싶은 것 | 파일 |
 | --- | --- |
 | 기능 범위 · 평가 지표 · 열린 질문 | 문서 레포 `pc-build-checker-docs`의 `01-problem.md` |
-| 폴더 구조 | `README.md` |
+| 폴더 구조 | `README.md`, 백엔드 계층은 `backend/README.md` |
+| 화면 주소와 파일, 가짜 응답 | `frontend/README.md` |
 | 이슈 · 브랜치 · 커밋 · PR | `CONTRIBUTING.md` |
 
 ## 꼭 지킬 것
@@ -17,6 +18,20 @@ PC 견적 + 조립 간섭 확인 서비스의 코드 레포 (팀 five-meowtes-to
 3. **이슈 범위 밖 파일은 건드리지 않는다.** 공용 파일은 추가만 하고, 바꿔야 하면 이유를 PR에 적는다.
 4. **비밀값 · `.env` · 스크린샷 시험 사진 · 개인정보를 커밋하지 않는다.** 이 레포는 공개다.
 5. **시간은 한국 시간** (Asia/Seoul).
+
+## 백엔드 구조
+
+`backend/src/main/java/com/fivemeowtes/pcbuild/` 아래를 컨텍스트(업무 영역)마다 네 계층으로 나눈다. 계층별 설명은 `backend/README.md`에 있고, `ArchitectureTests`가 경계를 검사한다.
+
+1. **`domain`은 다른 계층 · 스프링 · JPA를 모른다.** 규칙과 판정은 여기에 둔다.
+2. **`application`은 `infrastructure` · `presentation` · DB · 웹을 모른다.** 일의 순서만 정한다.
+3. **`presentation`은 `domain.model` · `domain.repository` · `infrastructure`를 모른다.** `usecase`와 `command`만 부른다.
+4. **다른 컨텍스트는 공개한 문으로만 쓴다.** 내 `application/port`에 인터페이스를 만들고, `infrastructure/adapter`에서 상대의 `application/usecase`를 부른다. 예: `builds`의 `PartPort`와 `PartAdapter`.
+5. **`common`에는 여러 곳이 같은 뜻으로 쓰는 것만 둔다.** `common`은 컨텍스트를 모른다.
+6. **새 컨텍스트를 만들면 `ArchitectureTests`의 `CONTEXTS`에 이름을 더한다.**
+7. **`ArchitectureTests`가 실패하면 코드를 고친다.** 통과시키려고 규칙을 지우거나 느슨하게 하거나 `NOT_YET`에 넣지 않는다.
+
+`check`는 아직 계층으로 나누지 않아 4번을 테스트가 잡지 못한다. `domain`과 `application`에서 `check`를 직접 쓰지 않고 `CheckPort`처럼 port를 거친다.
 
 ## 깃
 
@@ -28,4 +43,16 @@ PC 견적 + 조립 간섭 확인 서비스의 코드 레포 (팀 five-meowtes-to
 
 ## 명령어
 
-언어 · 프레임워크를 정한 뒤 채운다 `[?]`.
+레포 맨 위 폴더에서 시작한다. Windows PowerShell에서는 `./gradlew` 대신 `.\gradlew`를 쓴다.
+
+| 할 일 | 명령 | 필요한 것 |
+| --- | --- | --- |
+| 백엔드 전체 시험 | `cd backend` 후 `./gradlew build` | Java 21, Docker |
+| 구조 검사만 | `cd backend` 후 `./gradlew test --tests "*ArchitectureTests"` | Java 21 |
+| 백엔드 켜기 | `cd backend` 후 `docker compose up -d --wait`, `./gradlew bootRun` | `backend/.env` |
+| 프론트 빌드 | `cd frontend` 후 `npm ci`, `npm run build` | Node.js 22.22 이상 |
+| 프론트 켜기 (가짜 응답) | `cd frontend` 후 `npm run dev` | 위와 같음 |
+| 수집기 시험 | `python -m unittest discover collector` | Python 3.13 |
+
+- PR 전에 바꾼 폴더의 시험이나 빌드를 돌린다. CI는 `backend` · `frontend` · `collector`를 모두 돌린다.
+- `collector/danawa.py`와 `collect.py`를 직접 실행하면 다나와에 접속한다. 사용자가 시킬 때만 실행한다.

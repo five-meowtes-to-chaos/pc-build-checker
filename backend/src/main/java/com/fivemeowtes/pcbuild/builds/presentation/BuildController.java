@@ -14,6 +14,8 @@ import com.fivemeowtes.pcbuild.builds.application.usecase.BuildCommandUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildQueryUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.ExplanationUseCase;
+import com.fivemeowtes.pcbuild.builds.application.usecase.ExplanationView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.PurchaseUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.PurchaseView;
 import com.fivemeowtes.pcbuild.builds.presentation.request.ItemsRequest;
@@ -30,10 +32,14 @@ class BuildController {
 
 	private final PurchaseUseCase purchases;
 
-	BuildController(BuildCommandUseCase commands, BuildQueryUseCase queries, PurchaseUseCase purchases) {
+	private final ExplanationUseCase explanations;
+
+	BuildController(BuildCommandUseCase commands, BuildQueryUseCase queries, PurchaseUseCase purchases,
+			ExplanationUseCase explanations) {
 		this.commands = commands;
 		this.queries = queries;
 		this.purchases = purchases;
+		this.explanations = explanations;
 	}
 
 	/** 직접 고르기용 빈 견적 */
@@ -63,6 +69,12 @@ class BuildController {
 	@PostMapping("/{code}/check")
 	CheckView check(@PathVariable String code) {
 		return commands.check(code);
+	}
+
+	/** AI 설명 (API 초안 3-6). 몇 초 걸려서 견적 읽기와 따로 부른다 */
+	@PostMapping("/{code}/explanation")
+	ExplanationView explain(@PathVariable String code) {
+		return explanations.explain(code);
 	}
 
 	/** 구매 두 갈래 시연 (API 초안 3-10) */

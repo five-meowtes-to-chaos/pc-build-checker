@@ -26,6 +26,7 @@ import com.fivemeowtes.pcbuild.builds.domain.model.ItemPrice;
 import com.fivemeowtes.pcbuild.builds.domain.model.LastCheck;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
 import com.fivemeowtes.pcbuild.builds.domain.repository.BuildRepository;
+import com.fivemeowtes.pcbuild.builds.domain.repository.ExplanationRepository;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /** 견적에 부품 이름, 가격, 구매 조건을 붙여 보여 줄 모양으로 만든다. */
@@ -43,11 +44,15 @@ class BuildViewAssembler {
 
 	private final RecommendPort recommends;
 
-	BuildViewAssembler(BuildRepository builds, PartPort parts, CheckPort checks, RecommendPort recommends) {
+	private final ExplanationRepository explanations;
+
+	BuildViewAssembler(BuildRepository builds, PartPort parts, CheckPort checks, RecommendPort recommends,
+			ExplanationRepository explanations) {
 		this.builds = builds;
 		this.parts = parts;
 		this.checks = checks;
 		this.recommends = recommends;
+		this.explanations = explanations;
 	}
 
 	BuildView toView(Build build) {
@@ -61,8 +66,14 @@ class BuildViewAssembler {
 				build.getVariant(), siblingCode, otherBrandOf(build, items, found), build.getConditions(), build.getBudget(),
 				build.totalFrom(found),
 				items.stream().map(item -> toItem(build, item, found, judged.verdict())).toList(), judged.verdict(), judged.issues(),
-				performanceOf(build, items, found), ramUpgradeOf(build, items, found), null, null,
+				performanceOf(build, items, found), ramUpgradeOf(build, items, found), null, explanationOf(build),
 				purchaseOf(build, last, judged.issues()), sharedOf(build, last));
+	}
+
+	/** 지금 번호의 설명이 이미 있으면 같이 준다. 없으면 화면이 6번을 따로 부른다 (API 초안 3-6) */
+	private Object explanationOf(Build build) {
+		return build.getId() == null ? null
+				: explanations.find(build.getId(), build.getRevision()).map(ExplanationService::toView).orElse(null);
 	}
 
 	private static Shared sharedOf(Build build, Optional<LastCheck> last) {

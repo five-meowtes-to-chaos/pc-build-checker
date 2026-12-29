@@ -59,6 +59,15 @@ class VideoPerformanceTests {
 		VideoPerformance performance = VideoPerformance.judge(Resolution.FHD, VideoWork.CUT, 16, null, "x", "RTX 4070 Ti");
 		assertThat(performance).isEqualTo(
 				new VideoPerformance(null, java.util.List.of(), null, VideoPerformance.UNKNOWN_VRAM, null));
+		assertThat(VideoPerformance.judge(Resolution.FHD, VideoWork.CUT, null, null, "x", "RTX 4070 Ti").notice())
+			.isEqualTo(VideoPerformance.UNKNOWN_VRAM);
+	}
+
+	@Test
+	void 램_용량을_모르면_계산하지_않는다() {
+		VideoPerformance performance = VideoPerformance.judge(Resolution.FHD, VideoWork.CUT, null, 8, AMD, "RTX 5060");
+		assertThat(performance).isEqualTo(
+				new VideoPerformance(null, java.util.List.of(), null, VideoPerformance.UNKNOWN_RAM, null));
 	}
 
 	@Test

@@ -64,4 +64,16 @@ class AiPerformanceTests {
 			.isEqualTo(new AiPerformance(null, 8, null, AiPerformance.UNKNOWN_VRAM, null));
 	}
 
+	@Test
+	void 램_용량을_몰라도_그래픽카드_메모리만으로_쾌적이면_쾌적이다() {
+		assertThat(AiPerformance.judge(AiTask.CODING, true, 16, null, SELLING))
+			.isEqualTo(new AiPerformance(Level.GOOD, 12, 16, null, null));
+	}
+
+	@Test
+	void 쾌적이_아닌데_램_용량을_모르면_계산하지_않는다() {
+		assertThat(AiPerformance.judge(AiTask.ADVANCED, true, 16, null, SELLING))
+			.isEqualTo(new AiPerformance(null, 24, 16, AiPerformance.UNKNOWN_RAM, null));
+	}
+
 }

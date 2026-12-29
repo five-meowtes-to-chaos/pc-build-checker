@@ -32,7 +32,7 @@ public class DomainException extends RuntimeException {
 		return new DomainException(Type.CONFLICT, error, message);
 	}
 
-	/** @param error 밖의 서비스(Gemini 등)가 답하지 않을 때. 이름은 API 초안 3-11 표를 따른다 */
+	/** 보낸 값은 맞지만 지금은 해 줄 수 없을 때 */
 	public static DomainException unavailable(String error, String message) {
 		return new DomainException(Type.UNAVAILABLE, error, message);
 	}

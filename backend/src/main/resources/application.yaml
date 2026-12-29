@@ -8,6 +8,11 @@ spring:
     url: ${DB_URL:jdbc:mysql://localhost:3307/pcbuild}
     username: ${DB_USERNAME:pcbuild}
     password: ${DB_PASSWORD:}
+  servlet:
+    multipart:
+      # 스크린샷 2장. PNG 한 장이 기본값 1MB를 넘을 수 있다
+      max-file-size: 10MB
+      max-request-size: 20MB
   jpa:
     open-in-view: false
     hibernate:
@@ -18,3 +23,8 @@ prices:
   bucket: ${PRICES_BUCKET:}
   # 내 컴퓨터: 수집 파일이 든 폴더. 둘 다 비우면 가격을 넣지 않는다
   dir: ${PRICES_DIR:}
+gemini:
+  # 스크린샷 읽기(POST /api/owned-parts/read). AI Studio에서 각자 만든 무료 키를 환경 변수로만 넣는다. 비우면 AI_LIMIT 안내가 나간다
+  api-key: ${GEMINI_API_KEY:}
+  model: gemini-3.5-flash-lite
+  timeout-seconds: 15

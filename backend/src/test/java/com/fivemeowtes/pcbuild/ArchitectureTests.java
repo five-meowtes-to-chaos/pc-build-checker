@@ -23,7 +23,7 @@ class ArchitectureTests {
 
 	static final String ROOT = "com.fivemeowtes.pcbuild.";
 
-	static final List<String> CONTEXTS = List.of("parts", "builds", "recommend");
+	static final List<String> CONTEXTS = List.of("parts", "builds", "recommend", "owned");
 
 	/** 아직 계층으로 나누지 않은 곳. 옮기면 CONTEXTS로 보낸다. */
 	static final Set<String> NOT_YET = Set.of("check");

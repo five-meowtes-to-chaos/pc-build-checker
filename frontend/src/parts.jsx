@@ -17,6 +17,7 @@ export const PURCHASE_CLOSED = {
   NOT_CHECKED: '간섭 확인을 먼저 해 주세요',
   CHANGED: '부품이 바뀌었어요. 간섭 확인을 다시 해 주세요',
   FAIL: '안 맞는 부품이 있어서 구매할 수 없어요',
+  SHARED: '공유된 견적은 구매할 수 없어요. 견적으로 돌아가서 ‘이 견적으로 시작하기’를 눌러 주세요',
 }
 const TRENDS = { LOW: '싼 편', HIGH: '비싼 편' }
 
@@ -49,8 +50,8 @@ export function Issues({ issues }) {
   if (issues.length === 0) return null
   return (
     <ul className="build-issues">
-      {issues.map((issue) => (
-        <Issue key={issue.check} issue={issue} />
+      {issues.map((issue, index) => (
+        <Issue key={`${issue.check}-${index}`} issue={issue} />
       ))}
     </ul>
   )

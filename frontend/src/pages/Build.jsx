@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { describe, difference, Issues, Item, KINDS, MissingParts, Pill, PURCHASE_CLOSED, won } from '../parts.jsx'
+import { Meter, PageHead, Thumb } from '../Demo.jsx'
+import { Rulers } from './Check.jsx'
+import { SaveDeck } from '../decks.jsx'
 import PriceHistory from '../PriceHistory.jsx'
 import { request } from '../request.js'
 import './Build.css'
@@ -169,6 +172,24 @@ function ShareButton({ code }) {
   )
 }
 
+// 치수 눈금은 방금 간섭 확인한 견적에서만 보여 준다. 서버에 다시 물으면 확인 기록이 하나 더 남는다
+function CheckedRulers({ code, revision }) {
+  const check = JSON.parse(sessionStorage.getItem('check') ?? 'null')
+  if (check?.code !== code || check.revision !== revision) return null
+  return (
+    <section className="d-plate-rulers">
+      <h2>치수</h2>
+      <Rulers dimensions={check.dimensions} issues={check.issues} />
+    </section>
+  )
+}
+
+const BANDS = {
+  PASS: ['모두 맞아요', '간섭 확인을 마쳤어요. 그대로 조립할 수 있어요'],
+  WARN: ['확인할 곳이 있어요', '조립은 되지만 아래 내용을 확인해 주세요'],
+  FAIL: ['안 맞는 곳이 있어요', '아래 부품을 바꾸면 해결돼요'],
+}
+
 function BuildView({ code }) {
   const [build, setBuild] = useState()
   const [failure, setFailure] = useState()
@@ -211,9 +232,10 @@ function BuildView({ code }) {
 
   return (
     <main>
-      <Link to="/">홈으로</Link>
-      <h1 className="build-title">{build.name ?? '내 견적'}</h1>
-      {conditions && <p className="build-sub">{describe(conditions)}</p>}
+      <PageHead title={build.name ?? '내 견적'} sub={conditions ? describe(conditions) : '부품끼리 맞는지, 용도에 충분한지 한 번에 보여 드려요.'}>
+        <SaveDeck build={build} />
+        <ShareButton code={code} />
+      </PageHead>
       {build.siblingCode && <Variants build={build} />}
       {otherBrand && (
         <p className="build-brand">
@@ -229,39 +251,35 @@ function BuildView({ code }) {
       {!isIncomplete && <Explanation build={build} />}
 
       <div className="build-columns">
-        <section>
-          <h2>{upgrade ? '바꿀 부품' : '부품'}</h2>
+        <div className="d-stack">
+        {(isUnchecked || build.verdict) && (
+          <section className={`d-verdict ${isUnchecked ? '' : `d-verdict-${build.verdict.toLowerCase()}`}`}>
+            <h2>{isIncomplete ? '고른 부품끼리 판정' : isUnchecked ? '아직 확인 전이에요' : BANDS[build.verdict][0]}</h2>
+            <p>{isIncomplete ? <Pill verdict={build.verdict} /> : isUnchecked ? '간섭 확인을 누르면 3D로 조립해 보고 맞는지 알려 드려요' : BANDS[build.verdict][1]}</p>
+            <Issues issues={issues} />
+          </section>
+        )}
+        <section className="d-card">
+          <h2>{upgrade ? '바꿀 부품' : '부품'} {items.length}개</h2>
           <ul className="build-items">
             {items.map((item, index) => (
               <Item key={`${item.kind}-${index}`} item={item} pickUrl={pickUrl}>
+                <Thumb kind={item.kind} />
                 {item.price && <PriceHistory name={item.name} partId={item.partId} />}
                 {upgrade?.replace.filter(({ kind }) => kind === item.kind).map((part) => <Reason key={part.kind} {...part} />)}
               </Item>
             ))}
           </ul>
-          <p className="build-total">
-            {upgrade ? '바꿀 부품 합계' : '총액'} <strong>{won(total)}</strong>
-          </p>
-          {budget != null && (
-            <p className="build-sub build-budget">
-              예산 {won(budget)}
-              {total !== budget && `보다 ${difference(total - budget, '많아요', '적어요')}`}
-            </p>
-          )}
           {kept.length > 0 && <p className="build-sub">그대로 쓰는 부품: {kept.map(({ kind }) => KINDS[kind]).join(', ')}</p>}
         </section>
+        </div>
 
         <div className="build-side">
-          {(isUnchecked || build.verdict) && (
-            <section>
-              <h2>{isIncomplete ? '고른 부품끼리 판정' : '판정'}</h2>
-              {isUnchecked ? <span className="pill">확인 전</span> : <Pill verdict={build.verdict} />}
-              <Issues issues={issues} />
-            </section>
-          )}
-
-          {performance && <Performance performance={performance} />}
-
+          <div className="d-plate">
+          <h2>{upgrade ? '바꿀 부품 합계' : '합계'}</h2>
+          <strong className="d-big">{won(total)}</strong>
+          {budget != null && <Meter total={total} budget={budget} />}
+          {!isUnchecked && !isIncomplete && <CheckedRulers code={code} revision={build.revision} />}
           <div className="build-actions">
             {isIncomplete ? (
               <MissingParts missing={purchase.missing} />
@@ -289,8 +307,9 @@ function BuildView({ code }) {
             <Link className="button" to={pickUrl}>
               부품 바꾸기
             </Link>
-            <ShareButton code={code} />
           </div>
+          </div>
+          {performance && <div className="d-card"><Performance performance={performance} /></div>}
         </div>
       </div>
     </main>

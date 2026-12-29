@@ -57,6 +57,8 @@ docker compose exec mysql sh -c 'mysql --default-character-set=utf8mb4 -upcbuild
 
 `.env`의 `PRICES_DIR`에 수집 파일 폴더를 적으면, 서버가 켜질 때와 매일 05:40(한국 시간)에 최근 7일 파일을 DB에 넣습니다. 같은 파일을 다시 넣어도 늘어나지 않습니다. 비워 두면 넣지 않습니다.
 
+배포한 서버에서는 `PRICES_DIR` 대신 `PRICES_BUCKET`에 S3 버킷 이름을 적습니다. AWS 키는 적지 않습니다. 서버에 붙인 IAM 역할에 그 버킷의 `s3:ListBucket`, `s3:GetObject` 권한이 있으면 됩니다.
+
 매일 모으기 전 1년은 시연용 값으로 채웁니다. 부품과 가격을 넣은 뒤 한 번만 실행합니다. 화면에 "시연용 값"으로 표시되고, 싼 편/비싼 편을 정할 때는 쓰지 않습니다.
 
 ```bash
@@ -66,4 +68,4 @@ docker compose exec mysql sh -c 'mysql -upcbuild -p$MYSQL_PASSWORD pcbuild < /tm
 
 ## 배포할 때
 
-`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PRICES_DIR`를 환경 변수로 넣으면 그 값을 씁니다.
+`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PRICES_BUCKET`을 환경 변수로 넣으면 그 값을 씁니다.

@@ -1,0 +1,30 @@
+package com.fivemeowtes.pcbuild.recommend.application.usecase;
+
+import java.util.Map;
+
+/** 저장한 견적에 붙일 성능. 부품을 바꿀 수 있어서 읽을 때마다 다시 계산한다. */
+public interface PerformanceQueryUseCase {
+
+	/**
+	 * @param conditions 추천할 때 저장한 조건. 직접 고른 견적이면 null
+	 * @param chipset    그래픽카드 칩셋. 모르면 null
+	 * @param cpuName    CPU 상품 이름. 모르면 null
+	 * @return 게임 견적이 아니면 null
+	 */
+	PerformanceView findPerformance(Map<String, Object> conditions, String chipset, String cpuName);
+
+	/** @return 알릴 것이 없으면 null */
+	RamUpgradeView findRamUpgrade(Map<String, Object> conditions, CurrentRam ram);
+
+	/**
+	 * @param price      견적에 담긴 램 가격(원)
+	 * @param coolerSpec 견적에 담긴 쿨러 규격. 모르면 null
+	 */
+	record CurrentRam(String gpuTier, Integer totalGb, String ramType, int price, Map<String, Object> coolerSpec) {
+	}
+
+	/** @param priceDiff 더 드는 돈(원) */
+	record RamUpgradeView(int totalGb, int priceDiff) {
+	}
+
+}

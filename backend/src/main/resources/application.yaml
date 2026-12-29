@@ -19,7 +19,9 @@ spring:
       # 표는 db/migration의 SQL로만 만든다. 클래스와 표가 다르면 서버가 켜지지 않는다
       ddl-auto: validate
 prices:
-  # 수집 파일이 든 폴더. 비우면 가격을 넣지 않는다
+  # 배포한 서버: Lambda가 가격을 저장하는 S3 버킷. 있으면 dir은 쓰지 않는다
+  bucket: ${PRICES_BUCKET:}
+  # 내 컴퓨터: 수집 파일이 든 폴더. 둘 다 비우면 가격을 넣지 않는다
   dir: ${PRICES_DIR:}
 gemini:
   # 스크린샷 읽기(POST /api/owned-parts/read). AI Studio에서 각자 만든 무료 키를 환경 변수로만 넣는다. 비우면 AI_LIMIT 안내가 나간다

@@ -23,6 +23,7 @@ class ApiExceptionHandler {
 			case BAD_INPUT -> HttpStatus.BAD_REQUEST;
 			case NOT_FOUND -> HttpStatus.NOT_FOUND;
 			case CONFLICT -> HttpStatus.CONFLICT;
+			case UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
 		};
 		return ResponseEntity.status(status).body(new ErrorBody(e.error(), e.getMessage()));
 	}

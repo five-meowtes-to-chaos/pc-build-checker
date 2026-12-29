@@ -8,8 +8,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fivemeowtes.pcbuild.builds.application.usecase.BuildQueryUseCase;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PartQueryUseCase;
+import com.fivemeowtes.pcbuild.parts.application.usecase.PartView;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PartView.PriceView;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PricesView;
 
@@ -19,26 +21,33 @@ class PartController {
 	record PartsResponse(List<PartBody> parts) {
 	}
 
-	/** @param verdictInBuild 이 견적에 넣었을 때의 판정. 판정 규칙(#30, #31)을 잇기 전에는 null */
+	/** @param verdictInBuild 이 견적에 넣었을 때의 판정. build를 넣지 않았거나 맞춰 볼 부품이 없으면 null */
 	record PartBody(long partId, Kind kind, String name, PriceView price, Map<String, Object> spec, String verdictInBuild) {
 	}
 
 	private final PartQueryUseCase parts;
 
-	PartController(PartQueryUseCase parts) {
+	private final BuildQueryUseCase builds;
+
+	PartController(PartQueryUseCase parts, BuildQueryUseCase builds) {
 		this.parts = parts;
+		this.builds = builds;
 	}
 
 	/**
-	 * 부품 목록 (API 초안 3-8). 늘 싼 것부터 준다. 화면이 보내는 sort=price와 build는 받아도 쓰지 않는다.
-	 * build는 판정 규칙을 이을 때 쓴다.
+	 * 부품 목록 (API 초안 3-8). 늘 싼 것부터 준다. 화면이 보내는 sort=price는 받아도 쓰지 않는다.
+	 *
+	 * @param build 넣으면 그 견적에 넣었을 때의 판정도 준다
 	 */
 	@GetMapping("/api/parts")
 	PartsResponse list(@RequestParam Kind kind, @RequestParam(required = false) String chipset,
-			@RequestParam(defaultValue = "false") boolean owned) {
-		return new PartsResponse(parts.findParts(kind, chipset, owned)
-			.stream()
-			.map(part -> new PartBody(part.partId(), part.kind(), part.name(), part.price(), part.spec(), null))
+			@RequestParam(defaultValue = "false") boolean owned, @RequestParam(required = false) String build) {
+		List<PartView> found = parts.findParts(kind, chipset, owned);
+		Map<Long, String> verdicts = build == null ? Map.of()
+				: builds.findVerdictsWith(build, found.stream().map(PartView::partId).toList());
+		return new PartsResponse(found.stream()
+			.map(part -> new PartBody(part.partId(), part.kind(), part.name(), part.price(), part.spec(),
+					verdicts.get(part.partId())))
 			.toList());
 	}
 

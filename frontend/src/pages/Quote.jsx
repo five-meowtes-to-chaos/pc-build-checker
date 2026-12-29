@@ -1,19 +1,21 @@
 import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { AI_TASKS, FHD, FPS_TARGETS, GAME_GROUPS, PURPOSES, QHD, RAY_TRACING, RUNS_LOCALLY, UHD, VIDEO_WORKS } from '../options.js'
+import { PageHead } from '../Demo.jsx'
+import Recommend from './Recommend.jsx'
 import Questions from '../Questions.jsx'
 import './Quote.css'
 
 const MIN_BUDGET = 80 // 만 원 (05 P6)
 
-function Choices({ legend, name, options, note, onChange }) {
+export function Choices({ legend, name, options, note, chosen, onChange }) {
   return (
     <fieldset className="choices">
       <legend>{legend}</legend>
       <div className="choices-list">
         {options.map(([value, label, hint]) => (
           <label key={value}>
-            <input type="radio" name={name} value={value} required onChange={onChange && (() => onChange(value))} />
+            <input type="radio" name={name} value={value} required defaultChecked={value === chosen} onChange={onChange && (() => onChange(value))} />
             <span>
               {label}
               {hint && <small>{hint}</small>}
@@ -27,7 +29,7 @@ function Choices({ legend, name, options, note, onChange }) {
 }
 
 // 석민 DB·API 초안 3-2의 모양. 예산은 원 단위로 보낸다
-function toRequest(form, ownedItems) {
+export function toRequest(form, ownedItems) {
   const purpose = form.get('purpose')
   const request = { purpose, budget: form.get('budget') ? Number(form.get('budget')) * 10000 : null, ownedItems }
   if (purpose === 'GAME') {
@@ -48,6 +50,10 @@ function toRequest(form, ownedItems) {
 }
 
 export default function Quote() {
+  return useLocation().state?.ownedItems ? <Goal /> : <Recommend />
+}
+
+function Goal() {
   const navigate = useNavigate()
   const { ownedItems, candidates } = useLocation().state ?? {} // S4가 읽은 부품을 넘겨주면 업그레이드
   const isUpgrade = Boolean(ownedItems)
@@ -119,7 +125,7 @@ export default function Quote() {
 
   return (
     <main>
-      <Link to="/">홈으로</Link>
+      {!asked && <PageHead title="업그레이드" sub={isUpgrade ? '바꾼 PC로 무엇을 하실 건가요?' : 'PC로 무엇을 하실 건가요?'} />}
       {asked && (
         <Questions
           key={JSON.stringify(asked.questions)}
@@ -133,8 +139,7 @@ export default function Quote() {
         />
       )}
       {/* 질문을 보는 동안에도 고른 목표가 남게 지우지 않고 숨긴다 */}
-      <h1 className="quote-title" hidden={Boolean(asked)}>{isUpgrade ? '바꾼 PC로 무엇을 하실 건가요?' : 'PC로 무엇을 하실 건가요?'}</h1>
-      <form className="quote-form" ref={formRef} hidden={Boolean(asked)} onSubmit={submit} onChange={clearResult}>
+      <form className="d-card quote-form d-form" ref={formRef} hidden={Boolean(asked)} onSubmit={submit} onChange={clearResult}>
         <Choices legend="용도" name="purpose" options={PURPOSES} onChange={choosePurpose} />
 
         {purpose === 'GAME' && (

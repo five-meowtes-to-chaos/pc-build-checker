@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.fivemeowtes.pcbuild.common.domain.DomainException;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
+import com.fivemeowtes.pcbuild.parts.application.usecase.PartMallsView;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PartQueryUseCase;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PartView;
 import com.fivemeowtes.pcbuild.parts.application.usecase.PricesView;
@@ -31,6 +32,11 @@ class PartQueryService implements PartQueryUseCase {
 	@Override
 	public List<PartView> findPartsByIds(Collection<Long> ids) {
 		return parts.findByIds(ids).stream().map(PartView::of).toList();
+	}
+
+	@Override
+	public List<PartMallsView> findMalls(Collection<Long> ids) {
+		return parts.findMalls(ids).stream().map(PartMallsView::of).toList();
 	}
 
 	@Override

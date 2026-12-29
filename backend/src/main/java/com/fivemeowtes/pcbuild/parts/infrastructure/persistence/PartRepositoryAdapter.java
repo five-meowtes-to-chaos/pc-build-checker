@@ -5,7 +5,9 @@ import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Repository;
 
 import com.fivemeowtes.pcbuild.common.domain.Kind;
 import com.fivemeowtes.pcbuild.parts.domain.model.Part;
+import com.fivemeowtes.pcbuild.parts.domain.model.PartMalls;
 import com.fivemeowtes.pcbuild.parts.domain.model.Price;
 import com.fivemeowtes.pcbuild.parts.domain.model.PricePoint;
 import com.fivemeowtes.pcbuild.parts.domain.model.Trend;
@@ -75,6 +78,29 @@ class PartRepositoryAdapter implements PartRepository {
 	}
 
 	@Override
+	public List<PartMalls> findMalls(Collection<Long> ids) {
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, List<PartMalls.Offer>> offers = new HashMap<>();
+		jdbc.sql("""
+				SELECT o.part_id, o.mall_name, o.unit_price * p.pack_qty AS amount, o.shipping_fee
+				FROM mall_offer o JOIN part p ON p.id = o.part_id
+				WHERE o.part_id IN (:ids) ORDER BY o.unit_price, o.id
+				""")
+			.param("ids", ids)
+			.query((row, index) -> offers.computeIfAbsent(row.getLong("part_id"), id -> new ArrayList<>())
+				.add(new PartMalls.Offer(row.getString("mall_name"), row.getInt("amount"),
+						row.getObject("shipping_fee", Integer.class))))
+			.list();
+		return jdbc.sql("SELECT id, danawa_pcode FROM part WHERE id IN (:ids)")
+			.param("ids", ids)
+			.query((row, index) -> new PartMalls(row.getLong("id"), row.getString("danawa_pcode"),
+					offers.getOrDefault(row.getLong("id"), List.of())))
+			.list();
+	}
+
+	@Override
 	public List<PricePoint> findPrices(long partId, int days) {
 		return jdbc.sql("""
 				SELECT pp.price_date, pp.unit_price * p.pack_qty AS amount, pp.is_demo
@@ -122,6 +148,9 @@ class PartRepositoryAdapter implements PartRepository {
 					SELECT s.*, c.name AS chipset, c.brand, c.tier, c.vram_gb, c.power_w, c.has_422_decode
 					FROM gpu_spec s JOIN gpu_chipset c ON c.id = s.chipset_id WHERE s.part_id IN (:ids)
 					""";
+		}
+		if (kind == Kind.CPU) {
+			return "SELECT s.*, p.tier FROM cpu_spec s JOIN part p ON p.id = s.part_id WHERE s.part_id IN (:ids)";
 		}
 		return "SELECT * FROM " + kind.name().toLowerCase() + "_spec" + " WHERE part_id IN (:ids)";
 	}

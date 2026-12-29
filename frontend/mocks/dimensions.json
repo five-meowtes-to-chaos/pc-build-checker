@@ -1,0 +1,13 @@
+{
+  "11": {"formFactor":"M-ATX","ramSlots":2},
+  "21": {"sticks":2,"heightMm":32},
+  "34": {"lengthMm":150},
+  "41": {"widthMm":125,"depthMm":92,"heightMm":154.5},
+  "47": {"widthMm":195,"heightMm":387,"depthMm":325,"gpuMaxMm":300,"coolerMaxMm":160,"psuMaxMm":160},
+  "48": {"gpuMaxMm":320,"coolerMaxMm":160,"psuMaxMm":180},
+  "49": {"gpuMaxMm":360,"coolerMaxMm":170,"psuMaxMm":160},
+  "51": {"gpuMaxMm":325,"coolerMaxMm":175,"psuMaxMm":150},
+  "53": {"gpuMaxMm":400,"coolerMaxMm":170,"psuMaxMm":200},
+  "54": {"gpuMaxMm":395,"coolerMaxMm":185,"psuMaxMm":280},
+  "181": {"lengthMm":338,"thickMm":50,"heightMm":140}
+}

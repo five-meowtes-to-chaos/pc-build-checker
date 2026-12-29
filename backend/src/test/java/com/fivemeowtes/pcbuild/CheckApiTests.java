@@ -242,7 +242,7 @@ class CheckApiTests {
 		jdbc.update("UPDATE build SET shared_at = NOW() WHERE code = ?", code);
 		entities.clear(); // jdbc로 바꾼 값을 다시 읽게 한다
 		assertThat(readMap(get("/api/builds/" + code), "$.purchase")).containsEntry("open", false).containsEntry("reason", "SHARED");
-		assertClosed(code, "공유된 견적은 구매할 수 없어요. 이 견적으로 새로 시작해 주세요");
+		assertClosed(code, "공유된 견적은 구매할 수 없어요. 견적으로 돌아가서 ‘이 견적으로 시작하기’를 눌러 주세요");
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_demo", Integer.class)).isZero();
 	}
 

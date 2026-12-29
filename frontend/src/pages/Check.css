@@ -1,0 +1,385 @@
+/* design-draft/style.css의 "직접 조립" 화면에서 가져옴. 견적 화면 위에 전체 화면으로 연다 (07 구조) */
+.check {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  max-width: none;
+  padding: 0;
+  background: var(--bg);
+}
+
+.check-small {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.check-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.check-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.check-head h1 {
+  font-size: 1.125rem;
+}
+
+.check-head p {
+  margin: 2px 0 0;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.check-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.check-parts,
+.check-credits ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-parts li {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px;
+}
+
+.check-picture {
+  height: 40px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.check-picture img {
+  display: block;
+  width: 54px;
+  height: 40px;
+}
+
+.check-part {
+  display: grid;
+  font-size: 0.875rem;
+}
+
+.check-part small {
+  color: var(--text-2);
+  font-size: 0.75rem;
+}
+
+.check-part span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--pass);
+}
+
+.check-side .pill,
+.check-fitbox .pill {
+  font-size: 0.8125rem;
+}
+
+.check-credits {
+  padding: 16px 8px;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.check-credits p {
+  margin: 4px 0 0;
+}
+
+.check-foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 8px;
+  padding: 14px 16px;
+  background: var(--text);
+  color: #ffffff;
+}
+
+.check-foot p {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  color: #b4bac6;
+}
+
+.check-foot strong {
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.check-foot a {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.check-foot .check-foot-main {
+  background: #ffffff;
+  color: var(--text);
+}
+
+.check-foot a:focus-visible,
+.check-caption button:focus-visible {
+  outline-color: #ffffff;
+}
+
+.check-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: linear-gradient(#eef0f3, #dfe2e7 62%, #d3d7dd);
+}
+
+.check-canvas,
+.check-labels {
+  position: absolute !important; /* CSS2DRenderer가 넣는 inline style보다 앞서야 한다 */
+  inset: 0;
+}
+
+.check-canvas canvas {
+  display: block;
+}
+
+.check-labels {
+  pointer-events: none;
+}
+
+.check-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.check-mm {
+  padding: 3px 8px;
+  border-radius: 4px;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.check-mm-fail {
+  background: var(--fail);
+}
+
+.check-mm-warn {
+  background: var(--warn);
+}
+
+.check-fitbox {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: grid;
+  gap: 14px;
+  width: 320px;
+  max-height: calc(100% - 110px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 4px 12px rgba(22, 26, 34, 0.05);
+}
+
+.check-fitbox h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.check-ruler {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+
+.check-ruler > :first-child {
+  color: var(--text-2);
+}
+
+.check-ruler-bar {
+  grid-column: 1 / -1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 10%) #eceef2;
+}
+
+.check-ruler-bar i {
+  display: block;
+  height: 100%;
+  background: var(--pass);
+}
+
+.check-ruler-bar .check-ruler-warn {
+  background: #d08a1c;
+}
+
+.check-ruler-bar .check-ruler-fail {
+  background: var(--fail);
+}
+
+.check-issue {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+}
+
+.check-issue > strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.check-issue-fail {
+  background: var(--fail-soft);
+}
+
+.check-issue-warn {
+  background: var(--warn-soft);
+}
+
+.check-fix {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.check-fix small {
+  display: block;
+  color: var(--text-2);
+}
+
+.check-tools {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 6px;
+}
+
+.check-caption {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--text);
+  color: #ffffff;
+  transform: translateX(-50%);
+}
+
+.check-caption-pass {
+  background: var(--pass);
+}
+
+.check-caption-warn {
+  background: var(--warn);
+}
+
+.check-caption-fail {
+  background: var(--fail);
+}
+
+.check-caption button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .check {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .check-stage {
+    flex: none;
+    order: -1;
+    height: 64vh;
+  }
+
+  .check-side {
+    flex: none;
+    border-right: 0;
+  }
+
+  .check-fitbox {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+    max-height: 38%;
+  }
+
+  .check-tools {
+    top: 12px;
+    right: 12px;
+  }
+
+  .check-caption {
+    top: 56px;
+    bottom: auto;
+  }
+}

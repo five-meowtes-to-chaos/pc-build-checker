@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Gemini로 견적 설명 문장을 쓴다. 판정과 숫자는 규칙 코드가 정하고, Gemini는 문장만 쓴다 (01 7절).
- * 키는 환경 변수 GEMINI_API_KEY로만 받는다. 코드 · 채팅 · 레포에 적지 않는다 (12/24 PM).
+ * 키는 환경 변수나 .env의 GEMINI_API_KEY로만 받는다. .env 값은 이름이 바뀌어 찾아지지 않아 직접 적는다. 코드 · 채팅 · 레포에 적지 않는다 (12/24 PM).
  */
 @Component
 class GeminiExplanationWriter implements ExplanationWriterPort {
@@ -53,7 +53,7 @@ class GeminiExplanationWriter implements ExplanationWriterPort {
 
 	private final JsonParser parser = JsonParserFactory.getJsonParser();
 
-	GeminiExplanationWriter(JsonMapper mapper, @Value("${gemini.api-key:}") String apiKey,
+	GeminiExplanationWriter(JsonMapper mapper, @Value("${gemini.api-key:${GEMINI_API_KEY:}}") String apiKey,
 			@Value("${gemini.model:gemini-3.5-flash-lite}") String model,
 			@Value("${gemini.timeout-seconds:15}") int timeoutSeconds) {
 		SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();

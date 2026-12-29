@@ -14,6 +14,8 @@ public record VideoPerformance(Level level, List<Requirement> requirements, Deco
 
 	static final String UNKNOWN_VRAM = "그래픽카드 메모리를 몰라 영상 편집 예상 성능을 계산하지 못했어요";
 
+	static final String UNKNOWN_RAM = "램 용량을 몰라 영상 편집 예상 성능을 계산하지 못했어요";
+
 	static final String TEN_BIT = "카메라로 찍은 10비트 4:2:2 영상은 재생이 끊길 수 있어요";
 
 	static final String H264 = "카메라로 찍은 H.264 4:2:2 영상은 재생이 끊길 수 있어요";
@@ -21,14 +23,15 @@ public record VideoPerformance(Level level, List<Requirement> requirements, Deco
 	static final String RTX_50_FIX = "RTX 50 그래픽카드로 바꾸면 한 단계 올라가요";
 
 	/**
-	 * @param ramGb 시스템 램 전체
-	 * @param vramGb 그래픽카드 메모리. 목록 밖 그래픽카드라 모르면 null
+	 * @param ramGb 시스템 램 전체. 모르면 null
+	 * @param vramGb 그래픽카드 메모리. 목록 밖 그래픽카드라 모르면 null. 둘 다 모르면 그래픽카드 메모리 문구가 나온다
 	 */
 	public static VideoPerformance judge(Resolution resolution, VideoWork work, Integer ramGb, Integer vramGb, String cpuName,
 			String gpuName) {
 		int neededRam = neededRam(resolution, work);
 		int neededVram = neededVram(resolution, work);
-		if (ramGb == null || vramGb == null) return new VideoPerformance(null, List.of(), null, UNKNOWN_VRAM, null);
+		if (vramGb == null) return new VideoPerformance(null, List.of(), null, UNKNOWN_VRAM, null);
+		if (ramGb == null) return new VideoPerformance(null, List.of(), null, UNKNOWN_RAM, null);
 		Requirement ram = Requirement.gb("RAM", neededRam, ramGb);
 		Requirement vram = Requirement.gb("VRAM", neededVram, vramGb);
 		Decoder decoder = Decoder.of(cpuName, gpuName);

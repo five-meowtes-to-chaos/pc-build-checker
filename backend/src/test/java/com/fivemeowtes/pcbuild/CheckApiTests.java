@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -182,6 +183,23 @@ class CheckApiTests {
 		assertThat(read(get("/api/parts?kind=GPU&build=" + code), "$.parts[*].verdictInBuild")).isEqualTo(List.of("PASS", "FAIL"));
 		assertThat(read(get("/api/parts?kind=GPU"), "$.parts[0].verdictInBuild")).isNull();
 		assertThat(get("/api/parts?kind=GPU&build=nothing123")).hasStatus(404);
+	}
+
+	@Test
+	void 다_고르지_않아도_고른_부품의_크기를_기록_없이_준다() {
+		String code = buildWith(9);
+		assertThat(read(get("/api/builds/" + code + "/dimensions"), "$")).isEqualTo(read(check(code), "$.dimensions"));
+
+		String partial = (String) read(mvc.post().uri("/api/builds").exchange(), "$.code");
+		assertThat(readMap(get("/api/builds/" + partial + "/dimensions"), "$")).isEmpty();
+		put(partial, "CPU", "{\"partId\": 1}");
+		put(partial, "CASE", "{\"partId\": 7}");
+		put(partial, "PSU", "{\"unknown\": true, \"owned\": true}");
+		Map<String, Object> sizes = readMap(get("/api/builds/" + partial + "/dimensions"), "$");
+		assertThat(sizes).containsOnlyKeys("CASE", "PSU").containsEntry("PSU", Collections.singletonMap("lengthMm", null));
+		assertThat(read(get("/api/builds/" + partial + "/dimensions"), "$.CASE.gpuMaxMm")).isEqualTo(300.0);
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM check_run", Integer.class)).isEqualTo(1);
+		assertThat(get("/api/builds/nothing123/dimensions")).hasStatus(404);
 	}
 
 	// ---------- 구매 (#43) ----------

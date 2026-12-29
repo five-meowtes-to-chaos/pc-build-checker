@@ -13,6 +13,7 @@ import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.repository.BuildRepository;
 import com.fivemeowtes.pcbuild.common.domain.DomainException;
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 @Service
 @Transactional(readOnly = true)
@@ -36,6 +37,12 @@ class BuildQueryService implements BuildQueryUseCase {
 	@Override
 	public BuildView findBuild(String code) {
 		return views.toView(find(code));
+	}
+
+	@Override
+	public Map<Kind, Map<String, Object>> findDimensions(String code) {
+		Build build = find(code);
+		return BuildCommandService.dimensions(build, parts.findParts(build.partIds()));
 	}
 
 	@Override

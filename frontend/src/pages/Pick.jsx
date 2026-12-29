@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { Thumb } from '../Demo.jsx'
+import { SaveDeck } from '../decks.jsx'
+import Stage3D from '../Stage3D.jsx'
+import { Credits, Rulers } from './Check.jsx'
+import './Check.css'
 import { Issues, KINDS, MissingParts, Pill, PriceNotes, won } from '../parts.jsx'
 import { request } from '../request.js'
 import './Build.css'
@@ -169,6 +174,12 @@ export default function Pick() {
   const [isSaving, setIsSaving] = useState(false)
   const [failure, setFailure] = useState()
   const headers = useRef({})
+  const [dimensions, setDimensions] = useState({})
+  useEffect(() => {
+    if (!build) return
+    dispatchEvent(new Event('build-changed'))
+    request(`/builds/${build.code}/dimensions`).then(setDimensions, console.error)
+  }, [build])
 
   const isLoaded = !code || build?.code === code
   useEffect(() => {
@@ -215,75 +226,70 @@ export default function Pick() {
       </main>
     )
 
+  const picked = build?.items.map(({ kind }) => kind) ?? []
+  const isFull = build?.purchase.missing.length === 0
   return (
-    <main>
-      <Link to="/">홈으로</Link>
-      <h1 className="build-title">부품 고르기</h1>
-      <div className="build-columns">
-        <ul className="build-items">
+    <main className="check d-pick">
+      <aside className="check-side">
+        <header className="check-head">
+          <div>
+            <h1>3D 조립</h1>
+            <p>부품을 고르면 오른쪽 케이스에 바로 들어가요</p>
+          </div>
+        </header>
+        <div className="check-scroll">
           {Object.entries(KINDS).map(([kind, label]) => {
             const items = build?.items.filter((item) => item.kind === kind) ?? []
             const isOpen = openKind === kind
+            const bad = build?.issues.find((issue) => issue.kinds?.includes(kind))
             return (
-              <li key={kind}>
-                <button
-                  type="button"
-                  className="pick-kind"
-                  aria-expanded={isOpen}
-                  ref={(node) => {
-                    headers.current[kind] = node
-                  }}
-                  onClick={() => setOpenKind(isOpen ? null : kind)}
-                >
-                  <span className="build-kind">{label}</span>
-                  <span>
-                    {items.map((item) => item.name ?? item.customName ?? '모름').join(', ') || '고르지 않음'}
+              <div key={kind}>
+                <button type="button" className="d-slot" aria-expanded={isOpen} ref={(node) => { headers.current[kind] = node }} onClick={() => setOpenKind(isOpen ? null : kind)}>
+                  <Thumb kind={kind} />
+                  <span className="check-part">
+                    <small>{label}</small>
+                    <span>{items.map((item) => item.name ?? item.customName ?? '모름').join(', ') || '고르지 않음'}</span>
                   </span>
-                  <span className="build-price">
-                    {items.map(({ price }) => (price ? won(price.amount) : '가진 부품')).join(', ')}
-                  </span>
+                  {bad ? <Pill verdict={bad.verdict} /> : items.length > 0 && <span className="check-dot" />}
                 </button>
-                {isOpen && (
-                  <PartList kind={kind} build={build} disabled={isSaving} onPick={(item) => pick(kind, item)} />
-                )}
-              </li>
+                {isOpen && <PartList kind={kind} build={build} disabled={isSaving} onPick={(item) => pick(kind, item)} />}
+              </div>
             )
           })}
-        </ul>
-
-        <div className="build-side pick-side">
-          {build?.verdict && (
-            <section>
-              <h2>고른 부품끼리 판정</h2>
-              <Pill verdict={build.verdict} />
-              <Issues issues={build.issues} />
-            </section>
-          )}
-          {build && (
-            <p className="build-total">
-              총액 <strong>{won(build.total)}</strong>
-            </p>
-          )}
-          <div className="build-actions">
-            {!build?.items.length ? (
-              <p>부품을 하나씩 골라 주세요</p>
-            ) : (
-              <>
-                {build.purchase.missing.length > 0 && <MissingParts missing={build.purchase.missing} />}
-                <Link
-                  className={build.purchase.missing.length > 0 ? 'button' : 'button button-primary'}
-                  to={`/builds/${build.code}`}
-                >
-                  견적 보기
-                </Link>
-              </>
-            )}
-            <p className="pick-error" role="alert">
-              {failure}
-            </p>
-          </div>
+          <Credits />
         </div>
-      </div>
+        <footer className="check-foot">
+          <p>합계 <strong>{won(build?.total ?? 0)}</strong></p>
+          {isFull ? (
+            <>
+              <Link to={`/builds/${build.code}/check`}>간섭 확인</Link>
+              <Link className="check-foot-main" to={`/builds/${build.code}`}>견적 보기</Link>
+            </>
+          ) : (
+            <span className="d-missing">{build ? <MissingParts missing={build.purchase.missing} /> : '부품을 하나씩 골라 주세요'}</span>
+          )}
+        </footer>
+      </aside>
+      <Stage3D dimensions={dimensions} issues={build?.issues.map((issue) => ({ step: 'POWER_ON', ...issue }))} kinds={picked} covered={352}>
+        {({ isPanelShown, togglePanel, aim }) => (
+          <>
+            {(build?.verdict || failure) && (
+              <section className="check-fitbox">
+                {build?.verdict && <h2>{{ PASS: isFull ? '모두 맞아요' : '고른 부품끼리는 맞아요', WARN: '확인할 곳이 있어요', FAIL: '안 맞는 곳이 있어요' }[build.verdict]} <Pill verdict={build.verdict} /></h2>}
+                {build && <Rulers dimensions={dimensions} issues={build.issues} />}
+                {build && <Issues issues={build.issues} />}
+                {failure && <p className="pick-error" role="alert">{failure}</p>}
+              </section>
+            )}
+            <div className="check-tools">
+              <button type="button" className="button check-small" onClick={togglePanel}>{isPanelShown ? '옆판 열기' : '옆판 닫기'}</button>
+              <button type="button" className="button check-small" onClick={aim}>시점 처음으로</button>
+              {isFull && <SaveDeck build={build} className="button check-small" />}
+              {isFull && <Link className="button button-primary check-small" to={`/builds/${build.code}/check`}>조립 재생</Link>}
+            </div>
+          </>
+        )}
+      </Stage3D>
     </main>
   )
 }

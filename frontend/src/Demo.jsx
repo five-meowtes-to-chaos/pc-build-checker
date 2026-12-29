@@ -1,0 +1,117 @@
+// 여러 화면이 함께 쓰는 틀과 조각
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation, useSearchParams } from 'react-router'
+import { KINDS, won } from './parts.jsx'
+import { request } from './request.js'
+
+const pictures = import.meta.glob('./thumbs/*.png', { eager: true, import: 'default' })
+export const Thumb = ({ kind }) => <img className="d-thumb" src={pictures[`./thumbs/${kind}.png`]} alt="" />
+
+export function PageHead({ title, sub, children }) {
+  return (
+    <header className="d-head">
+      <div>
+        <h1>{title}</h1>
+        {sub && <p>{sub}</p>}
+      </div>
+      {children}
+    </header>
+  )
+}
+
+export function Meter({ total, budget }) {
+  return (
+    <>
+      <div className={`d-meter ${total > budget ? 'over' : ''}`}>
+        <span style={{ width: `${Math.min(100, (total / budget) * 100)}%` }} />
+      </div>
+      <p className="d-between">
+        <span>예산 {won(budget)}</span>
+        <span>{total > budget ? `${won(total - budget)} 넘어요` : `${won(budget - total)} 남아요`}</span>
+      </p>
+    </>
+  )
+}
+
+export function Tiles({ items }) {
+  return (
+    <div className="d-tiles">
+      {items.map((item, index) => (
+        <div key={`${item.kind}-${index}`}>
+          <Thumb kind={item.kind} />
+          <span>
+            <small>{KINDS[item.kind]}</small>
+            {item.name ?? item.customName ?? '모름'}
+          </span>
+          <em>{item.price ? `${Math.round(item.price.amount / 10000)}만 원` : '가진 부품'}</em>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// 마지막으로 본 견적을 기억해 위쪽 메뉴가 그 견적으로 간다
+export function Shell({ children }) {
+  const { pathname } = useLocation()
+  const [params] = useSearchParams()
+  const here = pathname.match(/^\/builds\/([^/]+)/)?.[1] ?? params.get('build')
+  if (here) sessionStorage.setItem('build', here)
+  const code = here ?? sessionStorage.getItem('build')
+  const [total, setTotal] = useState()
+
+  useEffect(() => {
+    if (!code) return
+    const load = () => request(`/builds/${code}`).then((build) => setTotal(build.total), () => setTotal(undefined))
+    load()
+    addEventListener('build-changed', load)
+    return () => removeEventListener('build-changed', load)
+  }, [code, pathname])
+
+  const quote = code ? `/builds/${code}` : '/quote'
+  const pick = code ? `/pick?build=${code}` : '/pick'
+  const steps = [
+    ['추천 받기', '/quote'],
+    ['3D 조립', pick],
+    ['내 견적', quote],
+    ['사러 가기', code ? `/builds/${code}/purchase` : '/quote'],
+  ]
+  const at = pathname === '/quote' ? 0 : pathname === '/pick' || pathname.endsWith('/check') ? 1 : pathname.endsWith('/purchase') ? 3 : pathname.startsWith('/builds/') ? 2 : -1
+  const on = (index) => (at === index ? 'on' : undefined)
+  return (
+    <>
+      <header className="d-top">
+        <Link className="d-logo" to="/">
+          <i />
+          맞춤PC
+        </Link>
+        <nav aria-label="주 메뉴">
+          <NavLink to="/" className={({ isActive }) => (isActive ? 'on' : undefined)}>홈</NavLink>
+          <Link to="/quote" className={on(0)}>추천 받기</Link>
+          <Link to={pick} className={on(1)}>3D 조립</Link>
+          <Link to={quote} className={on(2)}>내 견적</Link>
+          <NavLink to="/upgrade" className={({ isActive }) => (isActive ? 'on' : undefined)}>업그레이드</NavLink>
+          <NavLink to="/decks" className={({ isActive }) => (isActive ? 'on' : undefined)}>내 덱</NavLink>
+          <NavLink to="/me" className={({ isActive }) => (isActive ? 'on' : undefined)}>마이페이지</NavLink>
+        </nav>
+        {code && total !== undefined && (
+          <Link className="d-total" to={quote}>
+            <i /> 내 견적 <b>{won(total)}</b>
+          </Link>
+        )}
+      </header>
+      <div className="d-bar">
+        <ol>
+          {steps.map(([label, to], index) => (
+            <li key={label} className={index === at ? 'now' : index < at ? 'done' : undefined}>
+              <Link to={to} aria-current={index === at ? 'step' : undefined}>
+                <span>{index + 1}</span>
+                <b>{label}</b>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+      {children}
+    </>
+  )
+}

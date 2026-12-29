@@ -668,5 +668,12 @@ export async function openScene(stage, check, steps, covered) {
     parts.SIDE_PANEL.visible = isShown
   }
 
-  return { play, finish, close, aim, showPanel, pictures }
+  function showOnly(kinds) {
+    for (const [step, part] of Object.entries(parts)) {
+      const kind = step === 'RADIATOR' ? 'COOLER' : step
+      part.visible = kind === 'CASE' || kinds.includes(kind)
+    }
+  }
+
+  return { play, finish, close, aim, showOnly, showPanel, pictures }
 }

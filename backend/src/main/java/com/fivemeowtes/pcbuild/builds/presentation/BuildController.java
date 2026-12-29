@@ -53,6 +53,12 @@ class BuildController {
 		return queries.findBuild(code);
 	}
 
+	/** 직접 고르기의 3D가 쓰는 크기. 간섭 확인과 달리 기록을 남기지 않는다 */
+	@GetMapping("/{code}/dimensions")
+	Map<Kind, Map<String, Object>> dimensions(@PathVariable String code) {
+		return queries.findDimensions(code);
+	}
+
 	/** 읽기 전용 공유 주소 만들기 (API 초안 3-10) */
 	@PostMapping("/{code}/share")
 	Map<String, String> share(@PathVariable String code) {

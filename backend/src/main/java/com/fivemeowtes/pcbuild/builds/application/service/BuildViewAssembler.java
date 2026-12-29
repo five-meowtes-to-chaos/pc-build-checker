@@ -4,13 +4,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
 import com.fivemeowtes.pcbuild.builds.application.port.CheckPort;
 import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
+import com.fivemeowtes.pcbuild.builds.application.port.RecommendPort;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.OtherBrand;
+import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Performance;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Purchase;
+import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.RamUpgrade;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
 import com.fivemeowtes.pcbuild.builds.domain.model.ItemPrice;
@@ -28,23 +33,67 @@ class BuildViewAssembler {
 
 	private final CheckPort checks;
 
-	BuildViewAssembler(BuildRepository builds, PartPort parts, CheckPort checks) {
+	private final RecommendPort recommends;
+
+	BuildViewAssembler(BuildRepository builds, PartPort parts, CheckPort checks, RecommendPort recommends) {
 		this.builds = builds;
 		this.parts = parts;
 		this.checks = checks;
+		this.recommends = recommends;
 	}
 
 	BuildView toView(Build build) {
 		List<BuildItem> items = build.getItems();
 		Map<Long, ListedPart> found = parts.findParts(build.partIds());
-		int total = items.stream().map(item -> item.priceFrom(found.get(item.partId()))).filter(Objects::nonNull).mapToInt(ItemPrice::amount).sum();
 		String siblingCode = build.getSiblingBuildId() == null ? null
 				: builds.findById(build.getSiblingBuildId()).map(Build::getCode).orElse(null);
 		CheckPort.Judged judged = checks.judge(build, found);
 		return new BuildView(build.getCode(), build.getName(), build.getRevision(), build.isReadOnly(),
-				build.getVariant(), siblingCode, null, build.getConditions(), build.getBudget(), total,
-				items.stream().map(item -> toItem(item, found)).toList(), judged.verdict(), judged.issues(), null, null, null,
-				purchaseOf(build), null);
+				build.getVariant(), siblingCode, otherBrandOf(build), build.getConditions(), build.getBudget(),
+				totalOf(items, found),
+				items.stream().map(item -> toItem(item, found)).toList(), judged.verdict(), judged.issues(),
+				performanceOf(build, items, found), ramUpgradeOf(build, items, found), null, null, purchaseOf(build), null);
+	}
+
+	private static int totalOf(List<BuildItem> items, Map<Long, ListedPart> found) {
+		return items.stream().map(item -> item.priceFrom(found.get(item.partId()))).filter(Objects::nonNull).mapToInt(ItemPrice::amount).sum();
+	}
+
+	private static Optional<BuildItem> first(Kind kind, List<BuildItem> items) {
+		return items.stream().filter(item -> item.kind() == kind).findFirst();
+	}
+
+	/** 추천한 견적이 아니거나 CPU, 그래픽카드 중 하나라도 고르지 않았으면 null */
+	private Performance performanceOf(Build build, List<BuildItem> items, Map<Long, ListedPart> found) {
+		Optional<BuildItem> gpu = first(Kind.GPU, items);
+		Optional<BuildItem> cpu = first(Kind.CPU, items);
+		return build.getConditions() == null || gpu.isEmpty() || cpu.isEmpty() ? null : recommends
+			.findPerformance(build.getConditions(), found.get(gpu.get().partId()), found.get(cpu.get().partId()));
+	}
+
+	/** 가진 램이거나 그래픽카드, 램 중 하나라도 목록에 없으면 null */
+	private RamUpgrade ramUpgradeOf(Build build, List<BuildItem> items, Map<Long, ListedPart> found) {
+		ListedPart gpu = first(Kind.GPU, items).map(item -> found.get(item.partId())).orElse(null);
+		ListedPart ram = first(Kind.RAM, items).filter(item -> !item.owned() && item.quantity() == 1)
+			.map(item -> found.get(item.partId()))
+			.orElse(null);
+		return build.getConditions() == null || gpu == null || ram == null || ram.price() == null ? null
+				: recommends.findRamUpgrade(build.getConditions(), gpu, ram);
+	}
+
+	/** 그쪽 그래픽카드를 비웠으면 브랜드를 알 수 없어 null */
+	private OtherBrand otherBrandOf(Build build) {
+		if (!build.isComparable()) {
+			return null;
+		}
+		Build other = builds.findById(build.getOtherBrandBuildId()).orElseThrow();
+		List<BuildItem> items = other.getItems();
+		Map<Long, ListedPart> found = parts.findParts(other.partIds());
+		return first(Kind.GPU, items).map(item -> found.get(item.partId())).map(gpu -> {
+			Performance performance = performanceOf(other, items, found);
+			return new OtherBrand((String) gpu.spec().get("brand"), other.getCode(), totalOf(items, found),
+					performance == null ? null : performance.level());
+		}).orElse(null);
 	}
 
 	private static Map<String, Object> toItem(BuildItem item, Map<Long, ListedPart> found) {

@@ -32,10 +32,22 @@ class BuildTests {
 
 	@Test
 	void 공유된_견적은_바꿀_수_없다() {
-		Build build = Build.restore(1L, "abcdefghij", null, null, "MANUAL", null, null, null, 3, NOW, NOW, NOW, List.of());
+		Build build = Build.restore(1L, "abcdefghij", null, null, null, "MANUAL", null, null, null, 3, NOW, NOW, NOW, List.of());
 		assertThatThrownBy(() -> build.replaceItems(Kind.CPU, List.of(), NOW)).isInstanceOf(DomainException.class)
 			.extracting("error").isEqualTo("READ_ONLY");
 		assertThat(build.getRevision()).isEqualTo(3);
+	}
+
+	@Test
+	void 부품을_바꾸면_다른_브랜드_견적과_나란히_비교하지_않지만_이은_번호는_남는다() {
+		Build build = Build.recommended("abcdefghij", "ENOUGH", Map.of(), 1_000_000, List.of(), NOW);
+		assertThat(build.isComparable()).isFalse();
+		build.linkOtherBrand(Build.restore(2L, "bcdefghijk", null, null, null, "PURPOSE", "ENOUGH", Map.of(), 1_000_000, 1, null,
+				NOW, NOW, List.of()));
+		assertThat(build.isComparable()).isTrue();
+		build.replaceItems(Kind.CPU, List.of(), NOW);
+		assertThat(build.isComparable()).isFalse();
+		assertThat(build.getOtherBrandBuildId()).isEqualTo(2);
 	}
 
 	@Test

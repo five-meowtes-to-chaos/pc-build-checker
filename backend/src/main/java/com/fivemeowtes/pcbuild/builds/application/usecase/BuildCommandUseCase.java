@@ -1,11 +1,20 @@
 package com.fivemeowtes.pcbuild.builds.application.usecase;
 
+import java.util.List;
+
 import com.fivemeowtes.pcbuild.builds.application.command.ReplaceItemsCommand;
 
 public interface BuildCommandUseCase {
 
 	/** 빈 견적 만들기 */
 	BuildView create();
+
+	/**
+	 * 추천한 견적을 서로 이어서 저장하기
+	 *
+	 * @return 먼저 보여 줄 브랜드의 견적 주소. 받은 순서와 같다
+	 */
+	List<String> createRecommended(RecommendedBuilds recommended);
 
 	/** 부품 바꾸기 */
 	BuildView replaceItems(ReplaceItemsCommand command);

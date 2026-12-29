@@ -5,7 +5,7 @@ public class DomainException extends RuntimeException {
 
 	public enum Type {
 
-		BAD_INPUT, NOT_FOUND, CONFLICT
+		BAD_INPUT, NOT_FOUND, CONFLICT, UNAVAILABLE
 
 	}
 
@@ -30,6 +30,11 @@ public class DomainException extends RuntimeException {
 	/** @param error 지금 상태에서 할 수 없는 까닭. 이름은 API 초안 3-11 표를 따른다 */
 	public static DomainException conflict(String error, String message) {
 		return new DomainException(Type.CONFLICT, error, message);
+	}
+
+	/** 보낸 값은 맞지만 지금은 해 줄 수 없을 때 */
+	public static DomainException unavailable(String error, String message) {
+		return new DomainException(Type.UNAVAILABLE, error, message);
 	}
 
 	public Type type() {

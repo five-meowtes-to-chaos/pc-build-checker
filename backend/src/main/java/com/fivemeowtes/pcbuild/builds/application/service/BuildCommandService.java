@@ -21,6 +21,7 @@ import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildCommandUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.RecommendedBuilds;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
 import com.fivemeowtes.pcbuild.builds.domain.model.ItemRules;
@@ -67,6 +68,48 @@ class BuildCommandService implements BuildCommandUseCase {
 	@Override
 	public BuildView create() {
 		return views.toView(builds.save(Build.manual(newCode(), LocalDateTime.now(clock))));
+	}
+
+	@Override
+	public List<String> createRecommended(RecommendedBuilds recommended) {
+		List<List<Build>> sides = recommended.sides()
+			.stream()
+			.map(side -> side.stream().map(choice -> builds.save(toBuild(recommended, choice))).toList())
+			.toList();
+		for (int i = 0; i < sides.size(); i++) {
+			List<Build> side = sides.get(i);
+			if (side.size() == 2) {
+				side.getFirst().linkSibling(side.getLast());
+				side.getLast().linkSibling(side.getFirst());
+			}
+			if (sides.size() == 2) {
+				linkOtherBrand(side, sides.get(1 - i));
+			}
+		}
+		// 서로의 번호는 저장해야 생기므로 이은 뒤에 한 번 더 저장한다
+		sides.stream().flatMap(List::stream).forEach(builds::save);
+		return sides.getFirst().stream().map(Build::getCode).toList();
+	}
+
+	/** 같은 안끼리 잇는다. 다른 브랜드에 같은 안이 없으면 먼저 보여 줄 견적에 잇는다 */
+	private static void linkOtherBrand(List<Build> side, List<Build> others) {
+		for (Build build : side) {
+			build.linkOtherBrand(others.stream()
+				.filter(other -> other.getVariant().equals(build.getVariant()))
+				.findFirst()
+				.orElse(others.getFirst()));
+		}
+	}
+
+	private Build toBuild(RecommendedBuilds recommended, RecommendedBuilds.Choice choice) {
+		Map<Long, ListedPart> found = parts.findParts(choice.partIds());
+		List<BuildItem> items = choice.partIds()
+			.stream()
+			.map(found::get)
+			.map(part -> BuildItem.listed(part.kind(), part, 1, false, false))
+			.toList();
+		return Build.recommended(newCode(), choice.variant(), recommended.conditions(), recommended.budget(), items,
+				LocalDateTime.now(clock));
 	}
 
 	@Override

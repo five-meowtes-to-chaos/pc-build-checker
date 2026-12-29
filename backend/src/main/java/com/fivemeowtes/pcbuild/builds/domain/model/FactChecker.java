@@ -1,0 +1,236 @@
+package com.fivemeowtes.pcbuild.builds.domain.model;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * 설명 문장의 부품명 · 가격 · 숫자를 견적과 코드로 대조한다 (01 5-2 지표 ④, 05 P19).
+ * 하나라도 다르면 그 설명은 틀린 것으로 본다(하윤 12/23 제안, PM 확정: 설명 단위로 셈).
+ */
+public final class FactChecker {
+
+	/** 설명 길이. 화면 한 문단에 들어가게 잡았다 `[제안]` */
+	public static final int MAX_LENGTH = 400;
+
+	/** 견적에 없는 부품 이름, 틀린 가격, 판정과 반대되는 문장은 치명 오류로 따로 센다 (01 5-2 ④) */
+	public enum Type {
+
+		EMPTY(false), TOO_LONG(false), PART(true), MONEY(true), NUMBER(false), VERDICT(true);
+
+		private final boolean fatal;
+
+		Type(boolean fatal) {
+			this.fatal = fatal;
+		}
+
+		public boolean fatal() {
+			return fatal;
+		}
+
+	}
+
+	/** @param text 문장에서 걸린 부분 */
+	public record Mismatch(Type type, String text) {
+	}
+
+	/** 그래픽카드와 CPU 모델명. 띄어쓰기와 대소문자는 무시하고 비교한다 */
+	private static final Pattern MODEL = Pattern.compile(
+			"(?i)(?:RTX|GTX)\\s?\\d{3,4}(?:\\s?Ti)?(?:\\s?SUPER)?" + "|RX\\s?\\d{3,4}(?:\\s?(?:XTX|XT|GRE))?"
+					+ "|(?:라이젠|Ryzen)\\s?\\d\\s?\\d{4}(?:X3D|XT|X|G|F)?" + "|i[3579]-?\\d{4,5}(?:KF|KS|K|F|T)?"
+					+ "|(?:코어\\s?울트라|Core\\s?Ultra|Ultra)\\s?\\d\\s?\\d{3}(?:KF|K|F)?"
+					+ "|(?<![\\w-])\\d{4}X3D|(?<![\\w-])\\d{4,5}(?:KF|K)(?![\\w])");
+
+	/** 286만 2,730원, 286만 원, 28.6만 원 */
+	private static final Pattern MAN_WON = Pattern.compile("(\\d[\\d,]*(?:\\.\\d+)?)\\s*만\\s*(?:(\\d[\\d,]*)\\s*)?원");
+
+	/** 2,862,730원 */
+	private static final Pattern WON = Pattern.compile("(\\d[\\d,]*)\\s*원");
+
+	private static final Pattern NUMBER = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?");
+
+	/** 판정과 반대되는 말 `[제안]`. 통과인데 "안 맞아요", 불가인데 "문제없어요" 같은 것 */
+	private static final Map<String, List<String>> CONTRADICTIONS = Map.of(
+			"PASS", List.of("불가", "안 맞", "맞지 않", "들어가지 않", "안 들어가", "간섭이 있"),
+			"WARN", List.of("불가", "들어가지 않", "안 들어가"),
+			"FAIL", List.of("문제없", "문제 없", "잘 맞", "모두 맞", "간섭 없", "간섭이 없", "모두 통과", "통과했"));
+
+	/** 해상도 이름에 딸린 숫자 */
+	private static final Map<String, List<Double>> RESOLUTIONS = Map.of("FHD", List.of(1080.0, 1920.0), "QHD",
+			List.of(1440.0, 2560.0), "UHD", List.of(2160.0, 3840.0, 4.0), "4K", List.of(2160.0, 3840.0, 4.0));
+
+	private FactChecker() {
+	}
+
+	public static List<Mismatch> check(String body, ExplanationFacts facts) {
+		List<Mismatch> found = new ArrayList<>();
+		if (body == null || body.isBlank()) {
+			found.add(new Mismatch(Type.EMPTY, ""));
+			return found;
+		}
+		if (body.length() > MAX_LENGTH) {
+			found.add(new Mismatch(Type.TOO_LONG, body.length() + "자"));
+		}
+		String rest = checkModels(body, facts, found);
+		rest = checkMoney(rest, facts, found);
+		checkNumbers(rest, facts, found);
+		checkVerdict(body, facts, found);
+		return found;
+	}
+
+	/** 견적에 없는 모델명을 찾고, 숫자 검사에서 빠지게 모델명을 지운 문장을 돌려준다 */
+	private static String checkModels(String body, ExplanationFacts facts, List<Mismatch> found) {
+		Set<String> known = new HashSet<>();
+		for (String text : factTexts(facts)) {
+			Matcher matcher = MODEL.matcher(text);
+			while (matcher.find()) {
+				known.add(normalize(matcher.group()));
+			}
+		}
+		Matcher matcher = MODEL.matcher(body);
+		StringBuilder rest = new StringBuilder();
+		while (matcher.find()) {
+			if (!known.contains(normalize(matcher.group()))) {
+				found.add(new Mismatch(Type.PART, matcher.group().strip()));
+			}
+			matcher.appendReplacement(rest, " ");
+		}
+		matcher.appendTail(rest);
+		return rest.toString();
+	}
+
+	private static String checkMoney(String text, ExplanationFacts facts, List<Mismatch> found) {
+		Set<Integer> money = moneyFacts(facts);
+		StringBuilder rest = new StringBuilder();
+		Matcher matcher = MAN_WON.matcher(text);
+		while (matcher.find()) {
+			double man = parse(matcher.group(1));
+			long amount = Math.round(man * 10_000) + (matcher.group(2) == null ? 0 : Math.round(parse(matcher.group(2))));
+			// "286만 원"은 만 원 아래를 버리거나 반올림한 값으로 본다. "28.6만 원"은 천 원까지
+			long tolerance = matcher.group(2) != null ? 0 : man == Math.floor(man) ? 10_000 : 1_000;
+			if (!matches(amount, tolerance, money)) {
+				found.add(new Mismatch(Type.MONEY, matcher.group().strip()));
+			}
+			matcher.appendReplacement(rest, " ");
+		}
+		matcher.appendTail(rest);
+		matcher = WON.matcher(rest.toString());
+		StringBuilder rest2 = new StringBuilder();
+		while (matcher.find()) {
+			long amount = Math.round(parse(matcher.group(1)));
+			long tolerance = amount % 1_000 == 0 ? 1_000 : 0;
+			if (!matches(amount, tolerance, money)) {
+				found.add(new Mismatch(Type.MONEY, matcher.group().strip()));
+			}
+			matcher.appendReplacement(rest2, " ");
+		}
+		matcher.appendTail(rest2);
+		return rest2.toString();
+	}
+
+	/** tolerance보다 작게 차이 나면 같은 값으로 본다. 만 원 아래를 버린 값은 9,999원까지 차이 날 수 있다 */
+	private static boolean matches(long amount, long tolerance, Set<Integer> money) {
+		return money.stream().anyMatch(fact -> tolerance == 0 ? fact == amount : Math.abs(fact - amount) < tolerance);
+	}
+
+	/** 남은 숫자는 견적의 글자와 값에 있는 숫자여야 한다. 1~10은 개수나 순서로 흔히 쓰여 넘긴다 */
+	private static void checkNumbers(String text, ExplanationFacts facts, List<Mismatch> found) {
+		Set<Double> allowed = numberFacts(facts);
+		Matcher matcher = NUMBER.matcher(text);
+		while (matcher.find()) {
+			double value = parse(matcher.group());
+			boolean small = value >= 1 && value <= 10 && value == Math.floor(value);
+			// 소수점을 버린 프레임(78.6 → 78)도 맞는 값이다 (API 초안 3-3)
+			boolean known = allowed.stream()
+				.anyMatch(fact -> fact == value || Math.floor(fact) == value || Math.round(fact) == value);
+			if (!small && !known) {
+				found.add(new Mismatch(Type.NUMBER, matcher.group()));
+			}
+		}
+	}
+
+	private static void checkVerdict(String body, ExplanationFacts facts, List<Mismatch> found) {
+		if (facts.verdict() == null) {
+			return;
+		}
+		for (String word : CONTRADICTIONS.getOrDefault(facts.verdict(), List.of())) {
+			if (body.contains(word)) {
+				found.add(new Mismatch(Type.VERDICT, word));
+			}
+		}
+	}
+
+	/** 견적의 가격. 합계, 예산, 예산과의 차이, 고칠 부품의 가격 차이도 쓸 수 있다 */
+	private static Set<Integer> moneyFacts(ExplanationFacts facts) {
+		Set<Integer> money = new HashSet<>();
+		money.add(facts.total());
+		if (facts.budget() != null) {
+			money.add(facts.budget());
+			money.add(Math.abs(facts.budget() - facts.total()));
+		}
+		facts.items().stream().map(ExplanationFacts.Line::price).filter(Objects::nonNull).forEach(money::add);
+		facts.issues().forEach(issue -> issue.priceDiffs().forEach(diff -> money.add(Math.abs(diff))));
+		return money;
+	}
+
+	private static Set<Double> numberFacts(ExplanationFacts facts) {
+		Set<Double> numbers = new HashSet<>();
+		for (String text : factTexts(facts)) {
+			Matcher matcher = NUMBER.matcher(text);
+			while (matcher.find()) {
+				numbers.add(parse(matcher.group()));
+			}
+		}
+		facts.items().forEach(item -> numbers.add((double) item.quantity()));
+		for (ExplanationFacts.Issue issue : facts.issues()) {
+			for (Double value : new Double[] { issue.actual(), issue.limit(), issue.over() }) {
+				if (value != null) {
+					numbers.add(value);
+				}
+			}
+		}
+		addValues(facts.conditions(), numbers);
+		addValues(facts.performance(), numbers);
+		return numbers;
+	}
+
+	/** 조건과 예상 성능의 숫자, 해상도 이름에 딸린 숫자 */
+	private static void addValues(Object value, Set<Double> numbers) {
+		if (value instanceof Number number) {
+			numbers.add(number.doubleValue());
+		}
+		else if (value instanceof String text && RESOLUTIONS.containsKey(text.toUpperCase(Locale.ROOT))) {
+			numbers.addAll(RESOLUTIONS.get(text.toUpperCase(Locale.ROOT)));
+		}
+		else if (value instanceof Map<?, ?> map) {
+			map.values().forEach(inner -> addValues(inner, numbers));
+		}
+		else if (value instanceof List<?> list) {
+			list.forEach(inner -> addValues(inner, numbers));
+		}
+	}
+
+	/** 부품 이름과 검사 문구 */
+	private static List<String> factTexts(ExplanationFacts facts) {
+		List<String> texts = new ArrayList<>();
+		facts.items().stream().map(ExplanationFacts.Line::name).filter(Objects::nonNull).forEach(texts::add);
+		facts.issues().stream().map(ExplanationFacts.Issue::message).filter(Objects::nonNull).forEach(texts::add);
+		return texts;
+	}
+
+	private static String normalize(String model) {
+		return model.replaceAll("\\s|-", "").toUpperCase(Locale.ROOT).replace("RYZEN", "라이젠").replace("COREULTRA", "ULTRA")
+			.replace("코어울트라", "ULTRA");
+	}
+
+	private static double parse(String number) {
+		return Double.parseDouble(number.replace(",", ""));
+	}
+
+}

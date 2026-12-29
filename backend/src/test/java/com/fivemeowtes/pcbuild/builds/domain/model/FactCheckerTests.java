@@ -1,0 +1,115 @@
+package com.fivemeowtes.pcbuild.builds.domain.model;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import com.fivemeowtes.pcbuild.builds.domain.model.FactChecker.Mismatch;
+import com.fivemeowtes.pcbuild.builds.domain.model.FactChecker.Type;
+
+/** 부품 이름과 가격은 API 초안 3-3의 예를 줄인 것이다. */
+class FactCheckerTests {
+
+	static final List<ExplanationFacts.Line> ITEMS = List.of(
+			new ExplanationFacts.Line("CPU", "AMD 라이젠7 7800X3D 멀티팩", 320060, 1, false),
+			new ExplanationFacts.Line("RAM", "Apacer DDR5-6000 CL38 NOX BLACK 32GB(16Gx2)", 711550, 1, false),
+			new ExplanationFacts.Line("GPU", "GAINWARD 지포스 RTX 5070 파이썬 III D7 12GB", 1398920, 1, false),
+			new ExplanationFacts.Line("PSU", "MSI MAG A650GLS 80PLUS골드 풀모듈러 ATX3.1", 80080, 1, false));
+
+	static final Map<String, Object> GAME = Map.of("purpose", "GAME", "game",
+			Map.of("gameGroup", "AAA", "resolution", "QHD", "targetFps", 60, "rayTracing", false));
+
+	static final ExplanationFacts FACTS = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), null);
+
+	static List<Type> types(String body) {
+		return FactChecker.check(body, FACTS).stream().map(Mismatch::type).toList();
+	}
+
+	@Test
+	void 견적의_부품과_가격과_숫자만_쓰면_맞다() {
+		String body = "QHD에서 60프레임을 목표로 짠 견적이에요. 그래픽카드는 RTX 5070 12GB로 1,398,920원이고, CPU는 라이젠7 7800X3D예요. "
+				+ "램은 DDR5 32GB이고, 파워는 650W 골드 제품이에요. 합계는 286만 원으로 예산 300만 원보다 13만 7,270원 적어요. 부품끼리 간섭도 통과했어요.";
+		assertEquals(List.of(), FactChecker.check(body, FACTS));
+	}
+
+	@Test
+	void 견적에_없는_모델명은_치명_오류다() {
+		List<Mismatch> found = FactChecker.check("RTX 5070 Ti라서 QHD에서 넉넉해요.", FACTS);
+		assertEquals(List.of(new Mismatch(Type.PART, "RTX 5070 Ti")), found);
+		assertTrue(found.get(0).type().fatal());
+		assertEquals(List.of(Type.PART), types("CPU는 라이젠7 9800X3D예요."));
+		assertEquals(List.of(Type.PART), types("i5-14600K와 함께 써요."));
+	}
+
+	@Test
+	void 띄어쓰기와_영어_이름이_달라도_같은_모델이다() {
+		assertEquals(List.of(), types("RTX5070과 Ryzen 7 7800X3D 조합이에요."));
+	}
+
+	@Test
+	void 틀린_가격과_틀린_합계는_치명_오류다() {
+		assertEquals(List.of(Type.MONEY), types("합계는 290만 원이에요."));
+		assertEquals(List.of(Type.MONEY), types("그래픽카드는 1,400,000원이에요."));
+		assertEquals(List.of(Type.MONEY), types("합계는 286만 2,000원이에요."));
+	}
+
+	@Test
+	void 만_원_아래를_버리거나_반올림한_가격은_맞다() {
+		assertEquals(List.of(), types("그래픽카드가 139만 원, 합계가 286만 원이에요."));
+		assertEquals(List.of(), types("그래픽카드가 140만 원이에요."));
+		assertEquals(List.of(), types("램은 71.2만 원이에요."));
+	}
+
+	@Test
+	void 견적에_없는_숫자는_틀린_것이다() {
+		assertEquals(List.of(new Mismatch(Type.NUMBER, "144")), FactChecker.check("144프레임까지 나와요.", FACTS));
+		assertEquals(List.of(Type.NUMBER), types("램은 64GB예요."));
+	}
+
+	@Test
+	void 해상도의_숫자와_작은_수는_넘긴다() {
+		assertEquals(List.of(), types("2560×1440 해상도에서 부품 8개를 모두 새로 사요. 2개짜리 램이에요."));
+	}
+
+	@Test
+	void 판정과_반대되는_말은_치명_오류다() {
+		assertEquals(List.of(Type.VERDICT), types("케이스에 그래픽카드가 안 들어가요."));
+		ExplanationFacts failed = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "FAIL", List.of(), null);
+		assertEquals(List.of(new Mismatch(Type.VERDICT, "문제없")),
+				FactChecker.check("부품끼리는 문제없어요.", failed));
+	}
+
+	@Test
+	void 걸린_검사의_숫자와_고칠_부품의_가격_차이는_쓸_수_있다() {
+		ExplanationFacts.Issue issue = new ExplanationFacts.Issue("FAIL", "그래픽카드가 케이스보다 12mm 길어요", 342.0, 330.0, 12.0,
+				"mm", List.of(22280));
+		ExplanationFacts failed = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "FAIL", List.of(issue), null);
+		assertEquals(List.of(), FactChecker.check("그래픽카드가 342mm라 330mm 케이스보다 12mm 길어요. 2만 2,280원을 더 쓰면 풀려요.", failed));
+	}
+
+	@Test
+	void 예상_성능이_있으면_그_숫자와_버린_숫자를_쓸_수_있다() {
+		Map<String, Object> performance = Map.of("level", "GOOD", "target", 60, "value", 78.6, "gpuFps", 78.6, "cpuFps", 130);
+		ExplanationFacts facts = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), performance);
+		assertEquals(List.of(), FactChecker.check("예상 성능은 78프레임으로 목표 60프레임을 넘어요. CPU는 130프레임까지 버텨요.", facts));
+	}
+
+	@Test
+	void 빈_글과_너무_긴_글은_틀린_것이다() {
+		assertEquals(List.of(Type.EMPTY), types(" "));
+		assertEquals(List.of(Type.TOO_LONG), types("좋아요. ".repeat(90)));
+	}
+
+	@Test
+	void 가진_부품만_있으면_가격이_없다() {
+		List<ExplanationFacts.Line> owned = List.of(new ExplanationFacts.Line("GPU", "RTX 2070 8GB", null, 1, true));
+		ExplanationFacts facts = new ExplanationFacts(null, null, 0, owned, null, List.of(), null);
+		assertEquals(List.of(), FactChecker.check("가진 RTX 2070 8GB를 그대로 써요.", facts));
+		assertEquals(List.of(Type.MONEY), FactChecker.check("RTX 2070은 30만 원이에요.", facts).stream().map(Mismatch::type).toList());
+	}
+
+}

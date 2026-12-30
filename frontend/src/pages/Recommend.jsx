@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Demo } from '../decks.jsx'
-import { Meter, PageHead, Tiles } from '../Demo.jsx'
+import { BudgetLeft, Meter, PageHead, Tiles } from '../Demo.jsx'
 import { AI_TASKS, FHD, FPS_TARGETS, GAME_GROUPS, PURPOSES, QHD, RAY_TRACING, RUNS_LOCALLY, UHD, VIDEO_WORKS } from '../options.js'
 import { describe, won } from '../parts.jsx'
 import { request } from '../request.js'
@@ -50,6 +50,7 @@ function Result({ options }) {
           <strong className="d-big">{won(total)}</strong>
         </div>
         {budget != null && <Meter total={total} budget={budget} />}
+        <BudgetLeft build={build} />
         {level && (
           <p>
             <span className={`pill pill-${level[1]}`}>{level[0]}</span>

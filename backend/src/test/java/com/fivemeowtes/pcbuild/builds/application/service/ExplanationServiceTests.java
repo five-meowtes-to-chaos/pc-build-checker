@@ -244,6 +244,16 @@ class ExplanationServiceTests {
 	}
 
 	@Test
+	void 예상_성능은_화면에서_쓰는_말로_설명에_넘긴다() {
+		BuildView.Performance performance = new BuildView.Performance("GAME", "GOOD", 240, 280, "fps", 280, 501, Kind.GPU, false, null,
+				null, null, null, null);
+		Map<String, Object> facts = ExplanationService.performanceOf(performance);
+		assertEquals("쾌적", facts.get("level"));
+		assertEquals("프레임", facts.get("unit"));
+		assertEquals("그래픽카드", facts.get("bottleneck"));
+	}
+
+	@Test
 	void 맞는_글은_한_번에_저장한다() {
 		FakeWriter writer = new FakeWriter(RIGHT);
 		ExplanationView view = service(writer).explain(BUILD.getCode());

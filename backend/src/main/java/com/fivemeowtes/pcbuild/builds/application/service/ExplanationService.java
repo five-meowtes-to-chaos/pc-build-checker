@@ -25,6 +25,7 @@ import com.fivemeowtes.pcbuild.builds.domain.model.ItemPrice;
 import com.fivemeowtes.pcbuild.builds.domain.repository.BuildRepository;
 import com.fivemeowtes.pcbuild.builds.domain.repository.ExplanationRepository;
 import com.fivemeowtes.pcbuild.common.domain.DomainException;
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /**
  * AI 설명 (API 초안 3-6, 05 P19). 견적과 사실은 짧은 읽기 트랜잭션 안에서 모으고(부품 목록이 지연 로딩이라),
@@ -40,6 +41,8 @@ class ExplanationService implements ExplanationUseCase {
 	/** 설명에 영어 코드가 나오지 않게 우리말로 넘긴다 */
 	private static final Map<String, String> REQUIREMENTS = Map.of("RAM", "램", "VRAM", "그래픽카드 메모리", "DECODER",
 			"10비트 4:2:2 영상 재생");
+
+	private static final Map<String, String> LEVELS = Map.of("GOOD", "쾌적", "OK", "가능", "HARD", "버거움");
 
 	private final BuildRepository builds;
 
@@ -142,13 +145,13 @@ class ExplanationService implements ExplanationUseCase {
 			return null;
 		}
 		Map<String, Object> values = new LinkedHashMap<>();
-		values.put("level", performance.level());
+		values.put("level", performance.level() == null ? null : LEVELS.get(performance.level()));
 		values.put("target", performance.target());
 		values.put("value", performance.value());
-		values.put("unit", performance.unit());
+		values.put("unit", "fps".equals(performance.unit()) ? "프레임" : performance.unit());
 		values.put("gpuFps", performance.gpuFps());
 		values.put("cpuFps", performance.cpuFps());
-		values.put("bottleneck", performance.bottleneck() == null ? null : performance.bottleneck().name());
+		values.put("bottleneck", performance.bottleneck() == null ? null : performance.bottleneck() == Kind.GPU ? "그래픽카드" : "CPU");
 		values.put("estimated", performance.estimated());
 		values.put("notice", performance.notice());
 		// 다른 제품을 권하지 않게 fix는 넘기지 않는다

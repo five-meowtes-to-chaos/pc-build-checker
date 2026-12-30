@@ -32,16 +32,22 @@ class GeminiExplanationWriter implements ExplanationWriterPort {
 	/** 성능 쪽은 "판정" 대신 "예상 성능"이라고 쓴다 (12/29 PM) */
 	static final String PROMPT = """
 			너는 PC 견적을 처음 사는 사람에게 설명하는 도우미야. 아래 JSON은 규칙 코드가 이미 정한 견적이야.
-			이 견적이 왜 이렇게 짜였는지 한국어 해요체로 3~4문장, 300자 안으로 써 줘.
+			이 견적이 왜 이렇게 짜였는지 한국어로 3~4문장, 300자 안으로 써 줘.
 
 			지킬 것:
+			- 모든 문장을 "~어요", "~이에요"처럼 해요체로 끝내. "~습니다"는 쓰지 마.
+			- 읽는 사람이 누구인지 짐작해서 말하지 마. 인사 없이 견적 이야기부터 시작해.
 			- 부품 이름, 가격, 숫자는 JSON에 있는 것만 써. 없는 부품이나 숫자를 지어내지 마.
 			- 가격은 JSON의 값을 그대로 쓰거나 "286만 원"처럼 만 원 아래를 버려서 써.
-			- 간섭 판정(verdict)은 PASS 통과, WARN 주의, FAIL 불가야. 판정과 다른 말을 하지 마.
+			- 간섭 판정(verdict)은 통과, 주의, 불가 중 하나야. 적힌 말 그대로 쓰고, 판정과 다른 말을 하지 마.
 			- performance가 null이면 프레임이나 성능 숫자를 말하지 마. 있으면 "예상 성능"이라고 불러.
 			- 가진 부품(owned)은 새로 사지 않는 부품이야. 가격을 말하지 마.
+			- JSON의 칸 이름이나 영어 코드 값은 글에 그대로 옮기지 말고 우리말로 풀어 써.
 			- 다른 제품을 추천하거나 비교하지 마. 마크다운 없이 문장만 써.
 			- JSON 모양으로만 답해.""";
+
+	/** 코드를 그대로 넘기면 "PASS 통과"처럼 글에 섞여 나와서 화면에서 쓰는 말로 바꿔 넘긴다 */
+	private static final Map<String, String> VERDICTS = Map.of("PASS", "통과", "WARN", "주의", "FAIL", "불가");
 
 	private final RestClient client;
 
@@ -86,13 +92,28 @@ class GeminiExplanationWriter implements ExplanationWriterPort {
 	}
 
 	String prompt(ExplanationFacts facts, List<FactChecker.Mismatch> mistakes) {
-		StringBuilder text = new StringBuilder(PROMPT).append("\n\n견적:\n").append(mapper.writeValueAsString(facts));
+		StringBuilder text = new StringBuilder(PROMPT).append("\n\n견적:\n").append(mapper.writeValueAsString(inKorean(facts)));
 		if (!mistakes.isEmpty()) {
 			// 다시 쓸 때는 앞 글에서 틀린 곳을 알려 준다 (05 P19)
 			text.append("\n\n앞서 쓴 글에서 견적과 다른 곳이 있었어. 이것을 빼거나 고쳐서 다시 써 줘: ")
 				.append(mistakes.stream().map(m -> m.type() + " \"" + m.text() + "\"").collect(Collectors.joining(", ")));
 		}
 		return text.toString();
+	}
+
+	/** 사실 대조는 원래 코드로 하므로 Gemini에 보내는 것만 바꾼다 */
+	private static ExplanationFacts inKorean(ExplanationFacts facts) {
+		List<ExplanationFacts.Issue> issues = facts.issues()
+			.stream()
+			.map(issue -> new ExplanationFacts.Issue(verdictOf(issue.verdict()), issue.message(), issue.actual(), issue.limit(),
+					issue.over(), issue.unit(), issue.priceDiffs()))
+			.toList();
+		return new ExplanationFacts(facts.conditions(), facts.budget(), facts.total(), facts.items(), verdictOf(facts.verdict()),
+				issues, facts.performance());
+	}
+
+	private static String verdictOf(String code) {
+		return code == null ? null : VERDICTS.getOrDefault(code, code);
 	}
 
 	private static Map<String, Object> request(String prompt) {

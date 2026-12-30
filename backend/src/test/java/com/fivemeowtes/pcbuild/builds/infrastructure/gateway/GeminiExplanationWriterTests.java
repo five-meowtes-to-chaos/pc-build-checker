@@ -1,0 +1,37 @@
+package com.fivemeowtes.pcbuild.builds.infrastructure.gateway;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.fivemeowtes.pcbuild.builds.domain.model.ExplanationFacts;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/** Gemini에 보내는 글만 본다. Gemini는 부르지 않는다. */
+class GeminiExplanationWriterTests {
+
+	final GeminiExplanationWriter writer = new GeminiExplanationWriter(JsonMapper.builder().build(), "", "시험 모델", 1);
+
+	/** 코드를 보내면 설명에 "PASS 통과"처럼 섞여 나온다 */
+	@Test
+	void 판정은_코드가_아니라_우리말로_보낸다() {
+		ExplanationFacts.Issue issue = new ExplanationFacts.Issue("WARN", "램 용량을 확인해 주세요", null, null, null, null, List.of());
+		String prompt = writer.prompt(new ExplanationFacts(null, null, 2_880_000, List.of(), "FAIL", List.of(issue), null), List.of());
+		assertTrue(prompt.contains("\"verdict\":\"불가\""));
+		assertTrue(prompt.contains("\"verdict\":\"주의\""));
+		for (String code : List.of("PASS", "WARN", "FAIL")) {
+			assertFalse(prompt.contains(code), code);
+		}
+	}
+
+	@Test
+	void 판정이_없는_견적도_보낼_수_있다() {
+		String prompt = writer.prompt(new ExplanationFacts(null, null, 0, List.of(), null, List.of(), null), List.of());
+		assertTrue(prompt.contains("\"verdict\":null"));
+	}
+
+}

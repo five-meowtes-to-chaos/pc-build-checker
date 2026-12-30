@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { json, text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
 
-// shortcut: 백엔드가 생길 때까지 npm run dev에서만 가짜로 답한다. 생기면 mocks/를 지우고 vite.config.js에 server.proxy를 넣는다.
+// shortcut: npm run dev:mock에서만 가짜로 답한다. 덱과 시연 조합까지 서버로 옮겨 가고 시연 주소가 필요 없어지면 mocks/를 지운다.
 const read = (name) => JSON.parse(readFileSync(new URL(`./${name}.json`, import.meta.url)))
 const files = readdirSync(new URL('.', import.meta.url)).filter((name) => name.startsWith('build-'))
 const samples = new Map(files.map((name) => [read(name.slice(0, -5)).code, name.slice(0, -5)]))
@@ -51,7 +51,7 @@ function check(build) {
   return { code, revision, verdict, stopAt, issues: issues.map((issue) => ({ step: 'POWER_ON', ...issue })), dimensions }
 }
 
-// 진짜 서버에는 아직 없는 주소다. 간섭 확인을 누르기 전에도 3D를 그리려고 쓴다
+// 간섭 확인을 누르기 전에도 3D를 그리려고 쓴다
 function dimensionsOf(build) {
   const sizes = read('dimensions')
   return Object.fromEntries(

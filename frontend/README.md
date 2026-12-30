@@ -5,8 +5,9 @@ React + Vite. Node.js 22.22 이상이 필요합니다.
 ```bash
 cd frontend
 npm install
-npm run dev     # http://localhost:5173
-npm run build   # 배포할 파일이 dist/에 생김
+npm run dev       # http://localhost:5173, 내 컴퓨터의 백엔드(8080)에 연결
+npm run dev:mock  # 백엔드 없이 가짜 응답으로 보기
+npm run build     # 배포할 파일이 dist/에 생김
 ```
 
 | 화면 | 주소 | 파일 (`src/pages/`) |
@@ -21,7 +22,8 @@ npm run build   # 배포할 파일이 dist/에 생김
 | S8 공유 링크 보기 | `/share/:code` | `Share.jsx` |
 | S9 AI 정확도 | `/accuracy` | `Accuracy.jsx` |
 
-- `npm run dev`에서는 `/api`가 `mocks/`의 가짜 응답으로 답합니다. 고른 부품은 서버를 끄면 사라집니다. S2에서 예산이 110만 원보다 적으면 "만들 수 없음", 280만 3천 원보다 적으면 두 안이 나옵니다.
+- `npm run dev`는 백엔드를 먼저 켜야 합니다. 켜는 법은 `backend/README.md`에 있습니다. 덱과 시연 조합은 아직 서버에 없습니다. 스크린샷 읽기와 AI 설명은 `.env`에 Gemini 키를 넣어야 나옵니다.
+- `npm run dev:mock`에서는 `/api`가 `mocks/`의 가짜 응답으로 답합니다. 고른 부품은 서버를 끄면 사라집니다. S2에서 예산이 110만 원보다 적으면 "만들 수 없음", 280만 3천 원보다 적으면 두 안이 나옵니다.
 
 | 볼 견적 | 주소 |
 |---|---|

@@ -53,6 +53,17 @@ docker compose cp <받은 폴더>/load.sql mysql:/tmp/load.sql
 docker compose exec mysql sh -c 'mysql --default-character-set=utf8mb4 -upcbuild -p$MYSQL_PASSWORD pcbuild < /tmp/load.sql'
 ```
 
+## 게임 프레임 넣기
+
+예상 성능에 쓰는 프레임 자료(`frames.sql`)도 벤치마크 값이 들어 있어 팀 안에서만 나눕니다. **부품을 넣은 뒤에** 넣습니다. 넣지 않으면 "잰 자료가 없다"는 안내가 나옵니다.
+
+```bash
+docker compose cp <받은 폴더>/frames.sql mysql:/tmp/frames.sql
+docker compose exec mysql sh -c 'mysql --default-character-set=utf8mb4 -upcbuild -p$MYSQL_PASSWORD pcbuild < /tmp/frames.sql'
+```
+
+자료가 바뀌면 새 파일로 다시 넣습니다. 여러 번 넣어도 늘어나지 않고 값만 바뀝니다. DB에 없는 부품 이름이 있으면 오류가 나고 아무것도 들어가지 않습니다.
+
 ## 매일 모은 가격 넣기
 
 `.env`의 `PRICES_DIR`에 수집 파일 폴더를 적으면, 서버가 켜질 때와 매일 05:40(한국 시간)에 최근 7일 파일을 DB에 넣습니다. 같은 파일을 다시 넣어도 늘어나지 않습니다. 비워 두면 넣지 않습니다.

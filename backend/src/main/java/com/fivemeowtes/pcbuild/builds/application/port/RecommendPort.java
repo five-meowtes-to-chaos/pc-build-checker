@@ -17,10 +17,10 @@ public interface RecommendPort {
 	 *
 	 * @param gpu      목록에 없는 부품이면 null
 	 * @param gpuPrice 가진 것이면 0
-	 * @param cpu      목록에 없는 부품이면 null
+	 * @param cpuName  목록의 이름이나 사용자가 적은 이름. 모르면 null
 	 * @param ramGb    램 전체 용량. 모르면 null
 	 */
-	record Picked(ListedPart gpu, int gpuPrice, ListedPart cpu, Integer ramGb) {
+	record Picked(ListedPart gpu, int gpuPrice, String cpuName, Integer ramGb) {
 	}
 
 	/**

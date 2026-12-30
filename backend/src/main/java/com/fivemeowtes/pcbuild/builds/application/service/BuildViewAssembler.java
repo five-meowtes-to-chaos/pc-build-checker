@@ -93,9 +93,10 @@ class BuildViewAssembler {
 		Optional<BuildItem> cpu = first(Kind.CPU, items);
 		if (build.getConditions() == null || gpu.isEmpty() || cpu.isEmpty()) return null;
 		ListedPart listed = found.get(gpu.get().partId());
+		ListedPart listedCpu = found.get(cpu.get().partId());
 		ItemPrice price = gpu.get().priceFrom(listed);
 		return recommends.findPerformance(build.getConditions(), new RecommendPort.Picked(listed, price == null ? 0 : price.amount(),
-				found.get(cpu.get().partId()), first(Kind.RAM, items).map(item -> totalGb(item, found.get(item.partId()))).orElse(null)));
+				listedCpu == null ? cpu.get().customName() : listedCpu.name(), first(Kind.RAM, items).map(item -> totalGb(item, found.get(item.partId()))).orElse(null)));
 	}
 
 	/** 목록에 없는 램은 사용자가 넣은 용량을 쓴다. 모르면 null */

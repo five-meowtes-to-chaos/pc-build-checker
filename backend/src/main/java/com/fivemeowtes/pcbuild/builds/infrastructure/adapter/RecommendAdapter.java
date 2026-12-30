@@ -31,7 +31,7 @@ class RecommendAdapter implements RecommendPort {
 		Map<String, Object> gpu = picked.gpu() == null ? Map.of() : picked.gpu().spec();
 		PerformanceView p = performances.findPerformance(conditions,
 				new CurrentParts((String) gpu.get("chipset"), gpu.get("vramGb") instanceof Number gb ? (Integer) gb.intValue() : null,
-						picked.gpuPrice(), picked.cpu() == null ? null : picked.cpu().name(), picked.ramGb()));
+						picked.gpuPrice(), picked.cpuName(), picked.ramGb()));
 		return p == null ? null
 				: new Performance(p.purpose(), p.level(), p.target(), p.value(), p.unit(), p.gpuFps(), p.cpuFps(),
 						p.bottleneck(), p.estimated(), p.settings(), p.measuredOn(), p.notice(),

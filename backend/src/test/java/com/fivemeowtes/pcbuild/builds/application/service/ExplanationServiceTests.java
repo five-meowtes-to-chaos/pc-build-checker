@@ -227,11 +227,12 @@ class ExplanationServiceTests {
 	void 영상_편집은_램과_그래픽카드_메모리를_설명에_넘긴다() {
 		BuildView.Performance performance = new BuildView.Performance("VIDEO", "OK", null, null, null, null, null, null, false, null, null,
 				null, List.of(new BuildView.Requirement("RAM", 32, 16, "GB", false), new BuildView.Requirement("VRAM", 8, 8, "GB", true),
-						new BuildView.Requirement("DECODER", null, null, null, true)),
+						new BuildView.Requirement("DECODER", null, null, null, false)),
 				new BuildView.Fix("RTX 50 그래픽카드로 바꾸면 예상 성능이 올라가요", 10_000));
 		Map<String, Object> facts = ExplanationService.performanceOf(performance);
 		assertEquals(List.of(Map.of("name", "램", "needed", 32, "actual", 16, "unit", "GB", "ok", false),
-				Map.of("name", "그래픽카드 메모리", "needed", 8, "actual", 8, "unit", "GB", "ok", true)), facts.get("requirements"));
+				Map.of("name", "그래픽카드 메모리", "needed", 8, "actual", 8, "unit", "GB", "ok", true),
+				Map.of("name", "10비트 4:2:2 영상 재생", "ok", false)), facts.get("requirements"));
 		// 다른 제품을 권하는 문구는 설명에 쓰지 않는다
 		assertFalse(facts.containsKey("fix"));
 	}

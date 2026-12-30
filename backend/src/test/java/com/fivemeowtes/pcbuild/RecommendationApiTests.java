@@ -359,6 +359,19 @@ class RecommendationApiTests {
 	}
 
 	@Test
+	void 직접_적은_CPU도_이름으로_디코더를_찾는다() {
+		저장장치_2TB를_넣는다();
+		Object code = read(video("FHD", "COLOR"), "$.options[0].code");
+		put(code, "GPU", 12);
+		MvcTestResult mine = mvc.put().uri("/api/builds/{code}/items/CPU", code)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"items\": [{\"owned\": true, \"customName\": \"인텔 i7-12700K\"}]}")
+			.exchange();
+		assertThat(readMap(mine, "$.performance")).containsEntry("level", "GOOD").containsEntry("notice",
+				"카메라로 찍은 H.264 4:2:2 영상은 재생이 끊길 수 있어요");
+	}
+
+	@Test
 	void 램을_비우면_용량을_몰라_계산하지_못했다고_알린다() {
 		저장장치_2TB를_넣는다();
 		Object code = read(video("FHD", "CUT"), "$.options[0].code");

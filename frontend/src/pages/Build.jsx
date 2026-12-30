@@ -17,7 +17,7 @@ const REQUIREMENTS = { RAM: '램', VRAM: '그래픽카드 메모리', DECODER: '
 function aboutDifference(amount) {
   const tenThousands = Math.round(Math.abs(amount) / 10000)
   if (tenThousands === 0) return difference(amount, '더 들어요', '덜 들어요')
-  return `약 ${tenThousands}만 원 ${amount < 0 ? '덜' : '더'} 들어요`
+  return `약 ${tenThousands.toLocaleString('ko-KR')}만 원 ${amount < 0 ? '덜' : '더'} 들어요`
 }
 
 function Performance({ performance }) {

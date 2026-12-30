@@ -87,6 +87,18 @@ class PerformanceTests {
 	}
 
 	@Test
+	void 자료가_없어도_가장_빠른_조합이_목표에_못_닿으면_한계를_이어서_알린다() {
+		assertThat(Performance.judge(goal(Resolution.QHD, 240), "모르는 G", "C", frames(90, 190))).isEqualTo(new Performance(null, 240, null,
+				null, null, null, false, null, null,
+				"이 조건에서 잰 자료가 없어 예상 프레임을 보여 드리지 못해요. 이 게임은 지금 나온 부품으로 200프레임 정도가 한계예요. 프레임 생성을 지원하는 게임이면 켰을 때 화면에는 더 높게 나와요"));
+	}
+
+	@Test
+	void 프레임_자료가_하나도_없으면_한계를_알리지_않는다() {
+		assertThat(Performance.judge(goal(Resolution.QHD, 60), "G", "C", new FrameTable())).isEqualTo(NO_DATA);
+	}
+
+	@Test
 	void 포장만_다른_CPU는_같은_값을_쓴다() {
 		FrameTable frames = new FrameTable().gpu("G", GameGroup.AAA, false, Resolution.QHD, frame(100))
 			.cpu("AMD 라이젠5 7500F 정품", GameGroup.AAA, false, frame(90));

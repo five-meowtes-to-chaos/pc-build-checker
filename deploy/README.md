@@ -38,12 +38,13 @@ nano .env                        # DB_PASSWORD를 꼭 채운다
 sudo docker compose up -d --build
 ```
 
-`http://서버IP`에서 화면이 나오면 된 것입니다. 부품은 비어 있으니 `load.sql`과 시연용 가격을 한 번만 넣습니다. `load.sql`은 가격이 들어 있어 레포에 올리지 않고, `scp`로 서버의 이 폴더에 보냅니다.
+`http://서버IP`에서 화면이 나오면 된 것입니다. 부품은 비어 있으니 `load.sql`, 게임 프레임(`frames.sql`), 시연용 가격을 차례로 넣습니다. `load.sql`과 `frames.sql`은 가격과 벤치마크 값이 들어 있어 레포에 올리지 않고, `scp`로 서버의 이 폴더에 보냅니다. 프레임 자료가 바뀌면 `frames.sql`만 다시 넣습니다.
 
 ```bash
 sudo docker compose exec -T mysql sh -c 'mysql --default-character-set=utf8mb4 -upcbuild -p$MYSQL_PASSWORD pcbuild' < load.sql
+sudo docker compose exec -T mysql sh -c 'mysql --default-character-set=utf8mb4 -upcbuild -p$MYSQL_PASSWORD pcbuild' < frames.sql
 sudo docker compose exec -T mysql sh -c 'mysql -upcbuild -p$MYSQL_PASSWORD pcbuild' < ../backend/demo-prices.sql
-rm load.sql
+rm load.sql frames.sql
 ```
 
 ## 도메인과 HTTPS

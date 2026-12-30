@@ -33,6 +33,14 @@ export function Meter({ total, budget }) {
   )
 }
 
+// 예산이 많이 남아도 오류가 아니라고 알려 준다 (01 5-1). 가벼운 게임은 성능 판정이 없어 용도로 본다
+export function BudgetLeft({ build: { budget, total, siblingCode, performance, conditions, upgrade } }) {
+  const left = budget - total
+  const isEnough = performance?.level === 'GOOD' || conditions?.game?.gameGroup === 'LIGHT'
+  if (left < 500000 || siblingCode || upgrade || !isEnough) return null
+  return <p>고른 목표에 충분해서 더 비싼 부품은 권하지 않았어요. 예산이 약 {Math.round(left / 10000).toLocaleString('ko-KR')}만 원 남아요</p>
+}
+
 export function Tiles({ items }) {
   return (
     <div className="d-tiles">

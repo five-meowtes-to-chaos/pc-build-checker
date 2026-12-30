@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { describe, difference, Issues, Item, KINDS, MissingParts, Pill, PURCHASE_CLOSED, won } from '../parts.jsx'
-import { Meter, PageHead, Thumb } from '../Demo.jsx'
+import { BudgetLeft, Meter, PageHead, Thumb } from '../Demo.jsx'
 import { Rulers } from './Check.jsx'
 import { SaveDeck } from '../decks.jsx'
 import PriceHistory from '../PriceHistory.jsx'
@@ -282,6 +282,7 @@ function BuildView({ code }) {
           <h2>{upgrade ? '바꿀 부품 합계' : '합계'}</h2>
           <strong className="d-big">{won(total)}</strong>
           {budget != null && <Meter total={total} budget={budget} />}
+          <BudgetLeft build={build} />
           {!isUnchecked && !isIncomplete && <CheckedRulers code={code} revision={build.revision} />}
           <div className="build-actions">
             {isIncomplete ? (

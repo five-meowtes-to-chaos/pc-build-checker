@@ -23,7 +23,7 @@ function aboutDifference(amount) {
 function Performance({ performance }) {
   const unit = performance.unit === 'fps' ? '프레임' : performance.unit
   const isGame = performance.purpose === 'GAME'
-  const [year, month, day] = performance.measuredOn?.split('-').map(Number) ?? []
+  const [year, month] = performance.measuredOn?.split('-').map(Number) ?? []
   return (
     <section>
       <h2>예상 성능</h2>
@@ -48,7 +48,7 @@ function Performance({ performance }) {
       {performance.settings && (
         <p className="build-sub">
           {performance.settings}
-          {year && ` · ${year}년 ${month}월 ${day}일 측정`}
+          {year && ` · ${year}년 ${month}월 측정`}
         </p>
       )}
       {performance.requirements && (

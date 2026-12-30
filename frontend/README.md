@@ -33,6 +33,7 @@ npm run build     # 배포할 파일이 dist/에 생김
 | 덜 고름 | `/builds/f3Xb7KtP5z` |
 | 품절 | `/builds/w9Zc5MfR3x` |
 | 가벼운 게임 / 영상 편집 | `/builds/c8Rj4DyS6n` / `/builds/t5Lk9QxB4m` |
+| 그래픽카드를 바꾸면 예상 성능이 올라감 | `/builds/v2Gx6RpC4w` |
 | 공유용 (3만 원 오름) / 없는 링크 | `/share/p2Gs6NhW8v` / `/share/none` |
 | 구매가 열림 / 없는 견적 | `/builds/checked` / `/builds/none` |
 

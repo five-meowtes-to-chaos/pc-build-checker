@@ -8,6 +8,23 @@ const files = readdirSync(new URL('.', import.meta.url)).filter((name) => name.s
 const samples = new Map(files.map((name) => [read(name.slice(0, -5)).code, name.slice(0, -5)]))
 const builds = new Map() // 부품을 바꾼 견적
 
+// 그래픽카드를 바꾸면 예상 성능이 올라가는 영상 편집 견적 (performance.fix)
+const video = read('build-video')
+const small = read('parts').find(({ partId }) => partId === 95)
+builds.set('v2Gx6RpC4w', {
+  ...video,
+  code: 'v2Gx6RpC4w',
+  variant: null,
+  total: video.total - 732000,
+  items: video.items.map((item) => (item.kind === 'GPU' ? { ...item, partId: 95, name: small.name, price: { ...item.price, amount: small.amount } } : item)),
+  performance: {
+    ...video.performance,
+    level: 'OK',
+    requirements: video.performance.requirements.map((each) => (each.name === 'VRAM' ? { ...each, actual: 8, ok: false } : each)),
+    fix: { message: '메모리 12GB 이상인 RTX 50 그래픽카드로 바꾸면 예상 성능이 올라가요', priceDiff: 732000 },
+  },
+})
+
 const priceOf = (amount) => ({ amount, date: '2026-12-24', stale: false, trend: 'NORMAL', soldOut: false })
 
 // 진짜 판정이 아니다. 338mm 그래픽카드와 그보다 짧은 케이스를 같이 고르면 불가가 되는 것만 흉내 낸다

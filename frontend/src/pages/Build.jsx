@@ -13,6 +13,13 @@ const VARIANTS = { IN_BUDGET: '예산 안 최선', MEET_GOAL: '목표 맞춤' }
 const BRANDS = { NVIDIA: '엔비디아', AMD: 'AMD' }
 const REQUIREMENTS = { RAM: '램', VRAM: '그래픽카드 메모리', DECODER: '10비트 4:2:2 영상 재생' }
 
+// 만 원으로 어림한다. 5천 원보다 작은 차이는 "약 0만 원"이 되어서 그대로 쓴다
+function aboutDifference(amount) {
+  const tenThousands = Math.round(Math.abs(amount) / 10000)
+  if (tenThousands === 0) return difference(amount, '더 들어요', '덜 들어요')
+  return `약 ${tenThousands.toLocaleString('ko-KR')}만 원 ${amount < 0 ? '덜' : '더'} 들어요`
+}
+
 function Performance({ performance }) {
   const unit = performance.unit === 'fps' ? '프레임' : performance.unit
   const isGame = performance.purpose === 'GAME'
@@ -55,6 +62,11 @@ function Performance({ performance }) {
         </ul>
       )}
       {performance.notice && <p>{performance.notice}</p>}
+      {performance.fix && (
+        <p>
+          {performance.fix.message} ({aboutDifference(performance.fix.priceDiff)})
+        </p>
+      )}
     </section>
   )
 }

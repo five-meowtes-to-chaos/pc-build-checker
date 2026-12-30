@@ -4,6 +4,7 @@ import java.util.Map;
 
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Performance;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.RamUpgrade;
+import com.fivemeowtes.pcbuild.builds.application.usecase.OtherUse;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
 
 /** 견적이 추천에 묻는 것 */
@@ -11,6 +12,9 @@ public interface RecommendPort {
 
 	/** @return 추천한 견적이 아니면 null */
 	Performance findPerformance(Map<String, Object> conditions, Picked picked);
+
+	/** @param picked 그래픽카드나 CPU를 고르지 않았으면 null */
+	Performance findOtherUse(OtherUse use, Picked picked);
 
 	/**
 	 * 견적에 담긴 부품

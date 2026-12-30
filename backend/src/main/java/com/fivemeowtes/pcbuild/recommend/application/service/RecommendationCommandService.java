@@ -6,7 +6,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -25,12 +24,8 @@ import com.fivemeowtes.pcbuild.recommend.application.usecase.RecommendationView.
 import com.fivemeowtes.pcbuild.recommend.application.usecase.RecommendationView.QuestionView;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.RecommendationView.Uncertain;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.RecommendationView.UpgradeChoice;
-import com.fivemeowtes.pcbuild.recommend.domain.model.AiGoal;
-import com.fivemeowtes.pcbuild.recommend.domain.model.AiPerformance;
-import com.fivemeowtes.pcbuild.recommend.domain.model.AiTask;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Compatibility;
 import com.fivemeowtes.pcbuild.recommend.domain.model.GameGoal;
-import com.fivemeowtes.pcbuild.recommend.domain.model.GameGroup;
 import com.fivemeowtes.pcbuild.recommend.domain.model.GameRecommender;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Goal;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Item;
@@ -41,13 +36,10 @@ import com.fivemeowtes.pcbuild.recommend.domain.model.Purpose;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Question;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Recommendation;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Recommendation.Side;
-import com.fivemeowtes.pcbuild.recommend.domain.model.Resolution;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Upgrade;
 import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeRecommender;
 import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeResult;
 import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeResult.Status;
-import com.fivemeowtes.pcbuild.recommend.domain.model.VideoGoal;
-import com.fivemeowtes.pcbuild.recommend.domain.model.VideoWork;
 import com.fivemeowtes.pcbuild.recommend.domain.model.WorkGoal;
 import com.fivemeowtes.pcbuild.recommend.domain.model.WorkRecommender;
 import com.fivemeowtes.pcbuild.recommend.domain.repository.FrameRepository;
@@ -56,8 +48,6 @@ import com.fivemeowtes.pcbuild.recommend.domain.repository.FrameRepository;
 class RecommendationCommandService implements RecommendationCommandUseCase {
 
 	private static final int MIN_BUDGET = 800_000;
-
-	private static final Set<Integer> TARGETS = Set.of(60, 144, 240);
 
 	private final PartPort parts;
 
@@ -172,7 +162,7 @@ class RecommendationCommandService implements RecommendationCommandUseCase {
 
 	private static OwnedItem toOwned(RecommendCommand.Owned item, Map<Long, Item> found) {
 		if (item.kind() == null) throw badInput("부품 종류를 보내 주세요");
-		Kind kind = parse(Kind.class, item.kind());
+		Kind kind = GoalReader.parse(Kind.class, item.kind());
 		int quantity = item.quantity() == null ? 1 : item.quantity();
 		if (quantity < 1) throw badInput("개수를 확인해 주세요");
 		// 제품을 물었는데 모른다고 한 그래픽카드는 칩셋만 아는 부품이다
@@ -190,47 +180,11 @@ class RecommendationCommandService implements RecommendationCommandUseCase {
 	}
 
 	private static Goal goal(RecommendCommand command, boolean isUpgrade) {
-		if (command.purpose() == null) throw badInput("용도를 골라 주세요");
-		Purpose purpose = parse(Purpose.class, command.purpose());
+		Purpose purpose = GoalReader.purpose(command.purpose());
 		// 업그레이드 예산은 비울 수 있고 하한이 없다 (05 P6, P25)
 		if (isUpgrade && command.budget() != null && command.budget() <= 0) throw badInput("예산을 확인해 주세요");
 		if (!isUpgrade && (command.budget() == null || command.budget() < MIN_BUDGET)) throw badInput("예산은 80만 원부터 넣을 수 있어요");
-		return switch (purpose) {
-			case GAME -> gameGoal(command.game());
-			case VIDEO -> videoGoal(command.video());
-			case LOCAL_AI -> aiGoal(command.localAi());
-		};
-	}
-
-	private static WorkGoal videoGoal(RecommendCommand.Video video) {
-		if (video == null || video.resolution() == null || video.work() == null) throw badInput("편집 해상도와 작업을 골라 주세요");
-		Resolution resolution = parse(Resolution.class, video.resolution());
-		if (resolution == Resolution.QHD) throw badInput("영상 편집 해상도는 FHD와 4K 중에서 골라 주세요");
-		return new VideoGoal(resolution, parse(VideoWork.class, video.work()));
-	}
-
-	private static WorkGoal aiGoal(RecommendCommand.LocalAi ai) {
-		if (ai == null || ai.runsLocally() == null) throw badInput("내 PC에서 직접 돌리는지 골라 주세요");
-		if (!ai.runsLocally()) throw badInput(AiPerformance.SERVICE_ONLY);
-		if (ai.task() == null) throw badInput("하고 싶은 일을 골라 주세요");
-		return new AiGoal(parse(AiTask.class, ai.task()));
-	}
-
-	private static GameGoal gameGoal(RecommendCommand.Game game) {
-		if (game == null || game.gameGroup() == null) throw badInput("게임 종류를 골라 주세요");
-		GameGroup group = parse(GameGroup.class, game.gameGroup());
-		if (group == GameGroup.LIGHT) return GameGoal.light();
-		if (game.resolution() == null || game.targetFps() == null || !TARGETS.contains(game.targetFps()))
-			throw badInput("해상도와 목표 프레임을 골라 주세요");
-		if (game.rayTracing() && group != GameGroup.AAA) throw badInput("레이 트레이싱은 최신 대작에서만 고를 수 있어요");
-		return new GameGoal(group, parse(Resolution.class, game.resolution()), game.targetFps(), game.rayTracing());
-	}
-
-	private static <E extends Enum<E>> E parse(Class<E> type, String name) {
-		return Arrays.stream(type.getEnumConstants())
-			.filter(value -> value.name().equals(name))
-			.findFirst()
-			.orElseThrow(() -> badInput("보낸 값의 모양이 맞지 않아요"));
+		return GoalReader.read(purpose, command.game(), command.video(), command.localAi());
 	}
 
 }

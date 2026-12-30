@@ -20,6 +20,7 @@ import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.RamUpgrade;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Shared;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Substitute;
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.OtherUse;
 import com.fivemeowtes.pcbuild.builds.application.usecase.UpgradeView;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
@@ -89,14 +90,25 @@ class BuildViewAssembler {
 
 	/** 추천한 견적이 아니거나 CPU, 그래픽카드 중 하나라도 고르지 않았으면 null */
 	private Performance performanceOf(Build build, List<BuildItem> items, Map<Long, ListedPart> found) {
+		RecommendPort.Picked picked = pickedOf(items, found);
+		return build.getConditions() == null || picked == null ? null : recommends.findPerformance(build.getConditions(), picked);
+	}
+
+	Performance otherUseOf(Build build, OtherUse use) {
+		return recommends.findOtherUse(use, pickedOf(build.getItems(), parts.findParts(build.partIds())));
+	}
+
+	/** CPU, 그래픽카드 중 하나라도 고르지 않았으면 null */
+	private static RecommendPort.Picked pickedOf(List<BuildItem> items, Map<Long, ListedPart> found) {
 		Optional<BuildItem> gpu = first(Kind.GPU, items);
 		Optional<BuildItem> cpu = first(Kind.CPU, items);
-		if (build.getConditions() == null || gpu.isEmpty() || cpu.isEmpty()) return null;
+		if (gpu.isEmpty() || cpu.isEmpty()) return null;
 		ListedPart listed = found.get(gpu.get().partId());
 		ListedPart listedCpu = found.get(cpu.get().partId());
 		ItemPrice price = gpu.get().priceFrom(listed);
-		return recommends.findPerformance(build.getConditions(), new RecommendPort.Picked(listed, price == null ? 0 : price.amount(),
-				listedCpu == null ? cpu.get().customName() : listedCpu.name(), first(Kind.RAM, items).map(item -> totalGb(item, found.get(item.partId()))).orElse(null)));
+		return new RecommendPort.Picked(listed, price == null ? 0 : price.amount(),
+				listedCpu == null ? cpu.get().customName() : listedCpu.name(),
+				first(Kind.RAM, items).map(item -> totalGb(item, found.get(item.partId()))).orElse(null));
 	}
 
 	/** 목록에 없는 램은 사용자가 넣은 용량을 쓴다. 모르면 null */

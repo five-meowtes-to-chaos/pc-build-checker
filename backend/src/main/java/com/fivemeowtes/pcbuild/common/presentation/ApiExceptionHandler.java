@@ -3,6 +3,7 @@ package com.fivemeowtes.pcbuild.common.presentation;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -30,7 +31,7 @@ class ApiExceptionHandler {
 
 	/** 깨진 JSON, 빠진 값, 없는 kind처럼 스프링이 먼저 걸러 낸 입력 */
 	@ExceptionHandler({ HttpMessageNotReadableException.class, MissingServletRequestParameterException.class,
-			MethodArgumentTypeMismatchException.class })
+			MethodArgumentTypeMismatchException.class, BindException.class })
 	ResponseEntity<ErrorBody> handleUnreadable(Exception e) {
 		return handle(DomainException.badInput("보낸 값의 모양이 맞지 않아요"));
 	}

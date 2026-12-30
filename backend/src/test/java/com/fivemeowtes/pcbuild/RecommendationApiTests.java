@@ -440,6 +440,95 @@ class RecommendationApiTests {
 				400, "BAD_INPUT");
 	}
 
+	// ---------- 다른 용도 확인 (#85) ----------
+
+	MvcTestResult otherUse(Object code, String query) {
+		return mvc.get().uri("/api/builds/" + code + "/performance?" + query).exchange();
+	}
+
+	Object 게임_견적() {
+		return read(recommend(1_500_000, AAA_FHD_60), "$.options[0].code");
+	}
+
+	@Test
+	void 게임_견적을_영상_편집과_로컬_AI로_쓰면_어떤지_알려_준다() {
+		Object code = 게임_견적();
+		put(code, "GPU", 12);
+		MvcTestResult video = otherUse(code, "purpose=VIDEO&resolution=FHD&work=CUT");
+		assertThat(video).hasStatusOk();
+		assertThat(readMap(video, "$")).containsOnlyKeys("purpose", "level", "target", "value", "unit", "gpuFps", "cpuFps", "bottleneck",
+				"estimated", "settings", "measuredOn", "notice", "requirements")
+			.containsEntry("purpose", "VIDEO").containsEntry("level", "GOOD")
+			.containsEntry("notice", "카메라로 찍은 10비트 4:2:2 영상은 재생이 끊길 수 있어요");
+		assertThat(readMap(video, "$.requirements[1]")).isEqualTo(Map.of("name", "VRAM", "needed", 4, "actual", 8, "unit", "GB", "ok", true));
+		assertThat(readMap(otherUse(code, "purpose=LOCAL_AI&task=CHAT"), "$")).containsEntry("purpose", "LOCAL_AI")
+			.containsEntry("level", "GOOD").containsEntry("target", 8).containsEntry("value", 8).containsEntry("unit", "GB");
+	}
+
+	@Test
+	void 다른_게임_목표로도_묻고_견적의_조건은_그대로_둔다() {
+		Object code = 게임_견적();
+		Object before = read(build(code), "$.conditions");
+		assertThat(readMap(otherUse(code, "purpose=GAME&gameGroup=AAA&resolution=FHD&targetFps=144"), "$")).containsEntry("purpose", "GAME")
+			.containsEntry("level", "HARD").containsEntry("target", 144).containsEntry("value", 70).containsEntry("unit", "fps");
+		assertThat(read(build(code), "$.conditions")).isEqualTo(before);
+	}
+
+	@Test
+	void 견적의_목표와_같게_물으면_견적의_예상_성능과_같다() {
+		Object code = 게임_견적();
+		assertThat(readMap(otherUse(code, "purpose=GAME&gameGroup=AAA&resolution=FHD&targetFps=60&rayTracing=false"), "$"))
+			.isEqualTo(readMap(build(code), "$.performance"));
+	}
+
+	@Test
+	void 버거워도_바꿀_부품은_추천하지_않는다() {
+		Object code = 게임_견적();
+		put(code, "GPU", 12);
+		assertThat(readMap(otherUse(code, "purpose=VIDEO&resolution=UHD&work=COLOR"), "$")).containsEntry("level", "HARD")
+			.doesNotContainKey("fix");
+		assertThat(readMap(otherUse(code, "purpose=LOCAL_AI&task=ADVANCED"), "$")).doesNotContainKey("fix");
+	}
+
+	@Test
+	void 프레임_자료가_없는_목표는_안내_문구를_준다() {
+		assertThat(readMap(otherUse(게임_견적(), "purpose=GAME&gameGroup=AAA&resolution=UHD&targetFps=60"), "$")).containsEntry("level", null)
+			.containsEntry("notice", "이 조건에서 잰 자료가 없어 예상 프레임을 보여 드리지 못해요");
+	}
+
+	@Test
+	void 가벼운_게임으로_쓰는_것을_물으면_입문_등급이면_충분하다고_한다() {
+		assertThat(readMap(otherUse(게임_견적(), "purpose=GAME&gameGroup=LIGHT"), "$")).containsEntry("purpose", "GAME")
+			.containsEntry("level", null)
+			.containsEntry("notice", "가벼운 게임은 입문 등급 그래픽카드면 충분해요");
+	}
+
+	@Test
+	void 직접_고른_견적도_묻고_그래픽카드와_CPU가_없으면_골라_달라고_한다() {
+		Object code = read(mvc.post().uri("/api/builds").exchange(), "$.code");
+		assertThat(readMap(otherUse(code, "purpose=LOCAL_AI&task=CHAT"), "$")).containsEntry("purpose", "LOCAL_AI").containsEntry("level", null)
+			.containsEntry("notice", "그래픽카드와 CPU를 고르면 예상 성능을 볼 수 있어요");
+		assertThat(readMap(otherUse(code, "purpose=GAME&gameGroup=LIGHT"), "$")).containsEntry("notice",
+				"가벼운 게임은 입문 등급 그래픽카드면 충분해요");
+		put(code, "GPU", 10);
+		put(code, "CPU", 1);
+		put(code, "RAM", 3);
+		assertThat(readMap(otherUse(code, "purpose=LOCAL_AI&task=CHAT"), "$")).containsEntry("level", "GOOD");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "purpose=OFFICE", "purpose=VIDEO", "purpose=VIDEO&resolution=QHD&work=CUT", "purpose=LOCAL_AI",
+			"purpose=GAME&gameGroup=AAA&resolution=FHD", "purpose=GAME&gameGroup=AAA&resolution=FHD&targetFps=many",
+			"purpose=GAME&gameGroup=FPS&resolution=FHD&targetFps=60&rayTracing=true" })
+	void 다른_용도의_값이_틀리면_BAD_INPUT이다(String query) {
+		assertError(otherUse(게임_견적(), query), 400, "BAD_INPUT");
+	}
+
+	@Test
+	void 없는_견적의_다른_용도는_NOT_FOUND다() {
+		assertError(otherUse("nothing000", "purpose=LOCAL_AI&task=CHAT"), 404, "NOT_FOUND");
+	}
+
 	// ---------- 업그레이드 (#35) ----------
 
 	static final String MY_CPU = "{\"kind\": \"CPU\", \"partId\": 31, \"quantity\": 1, \"owned\": true, \"assumed\": false}";

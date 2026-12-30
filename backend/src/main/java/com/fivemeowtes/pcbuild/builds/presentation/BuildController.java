@@ -16,6 +16,7 @@ import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.ExplanationUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.ExplanationView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.OtherUse;
 import com.fivemeowtes.pcbuild.builds.application.usecase.PurchaseUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.PurchaseView;
 import com.fivemeowtes.pcbuild.builds.presentation.request.ItemsRequest;
@@ -57,6 +58,12 @@ class BuildController {
 	@GetMapping("/{code}/dimensions")
 	Map<Kind, Map<String, Object>> dimensions(@PathVariable String code) {
 		return queries.findDimensions(code);
+	}
+
+	/** 다른 용도 확인 (API 초안 3-7) */
+	@GetMapping("/{code}/performance")
+	BuildView.Performance performance(@PathVariable String code, OtherUse use) {
+		return queries.findOtherUse(code, use);
 	}
 
 	/** 읽기 전용 공유 주소 만들기 (API 초안 3-10) */

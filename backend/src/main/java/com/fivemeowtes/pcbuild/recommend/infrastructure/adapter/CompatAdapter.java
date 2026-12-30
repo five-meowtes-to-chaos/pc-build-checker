@@ -29,10 +29,11 @@ import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeCheck.Clash;
 public class CompatAdapter implements CompatPort {
 
 	@Override
-	public Compatibility prepare(List<Item> shop) {
+	public Compatibility prepare(com.fivemeowtes.pcbuild.recommend.domain.model.Purpose purpose, List<Item> shop) {
+		Purpose checked = Purpose.valueOf(purpose.name());
 		Map<Long, Part> parts = shop.stream().collect(Collectors.toMap(Item::partId, CompatAdapter::toPart));
 		return (picked, isRamLowered) -> BuildRules
-			.check(PcBuild.of(Purpose.GAME, picked.stream().map(item -> parts.get(item.partId())).toList()))
+			.check(PcBuild.of(checked, picked.stream().map(item -> parts.get(item.partId())).toList()))
 			.stream()
 			.allMatch(result -> result.verdict() == Verdict.PASS || isRamLowered && result.check() == CheckName.BALANCE_RAM);
 	}

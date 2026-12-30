@@ -301,9 +301,130 @@ class RecommendationApiTests {
 			"{\"purpose\": \"GAME\", \"budget\": 1500000, \"game\": {\"gameGroup\": \"AAA\", \"targetFps\": 60}}",
 			"{\"purpose\": \"GAME\", \"budget\": 1500000, \"game\": {\"gameGroup\": \"AAA\", \"resolution\": \"FHD\", \"targetFps\": 100}}",
 			"{\"purpose\": \"GAME\", \"budget\": 1500000, \"game\": {\"gameGroup\": \"FPS\", \"resolution\": \"FHD\", \"targetFps\": 60, \"rayTracing\": true}}",
-			"{\"purpose\": \"VIDEO\", \"budget\": 1500000}" })
-	void 값이_틀리거나_아직_만들지_않은_용도면_BAD_INPUT이다(String body) {
+			"{\"purpose\": \"VIDEO\", \"budget\": 1500000}", "{\"purpose\": \"LOCAL_AI\", \"budget\": 1500000}",
+			"{\"purpose\": \"VIDEO\", \"budget\": 1500000, \"video\": {\"resolution\": \"FHD\"}}",
+			"{\"purpose\": \"VIDEO\", \"budget\": 1500000, \"video\": {\"resolution\": \"QHD\", \"work\": \"CUT\"}}",
+			"{\"purpose\": \"LOCAL_AI\", \"budget\": 1500000, \"localAi\": {\"runsLocally\": true}}",
+			"{\"purpose\": \"LOCAL_AI\", \"budget\": 1500000, \"localAi\": {\"task\": \"CHAT\"}}" })
+	void 값이_틀리면_BAD_INPUT이다(String body) {
 		assertError(post(body), 400, "BAD_INPUT");
+	}
+
+	// ---------- 영상 편집, 로컬 AI (#84) ----------
+
+	MvcTestResult video(String resolution, String work) {
+		return post("{\"purpose\": \"VIDEO\", \"budget\": 9000000, \"video\": {\"resolution\": \"%s\", \"work\": \"%s\"}}".formatted(resolution,
+				work));
+	}
+
+	MvcTestResult localAi(String task) {
+		return post("{\"purpose\": \"LOCAL_AI\", \"budget\": 9000000, \"localAi\": {\"runsLocally\": true, \"task\": \"%s\"}}".formatted(task));
+	}
+
+	void 저장장치_2TB를_넣는다() {
+		part(40, "STORAGE", "시험 2TB", null, 180_000);
+		jdbc.update("INSERT INTO storage_spec (part_id, capacity_gb) VALUES (40, 2000)");
+	}
+
+	@Test
+	void 영상_편집_견적을_저장하고_근거를_보여_준다() {
+		저장장치_2TB를_넣는다();
+		Map<String, Object> option = readMap(video("FHD", "CUT"), "$.options[0]");
+		assertThat(option).containsEntry("variant", "ENOUGH").containsEntry("total", 980_000);
+
+		MvcTestResult build = build(option.get("code"));
+		assertThat(read(build, "$.items[*].partId")).isEqualTo(List.of(1, 2, 3, 40, 7, 8, 9, 10));
+		assertThat(readMap(build, "$")).containsEntry("verdict", "PASS").containsEntry("ramUpgrade", null);
+		assertThat(readMap(build, "$.conditions"))
+			.isEqualTo(Map.of("purpose", "VIDEO", "video", Map.of("resolution", "FHD", "work", "CUT")));
+		assertThat(readMap(build, "$.otherBrand")).containsEntry("brand", "AMD").containsEntry("level", "GOOD");
+		assertThat(readMap(build, "$.performance")).containsOnlyKeys("purpose", "level", "target", "value", "unit", "gpuFps", "cpuFps",
+				"bottleneck", "estimated", "settings", "measuredOn", "notice", "requirements")
+			.containsEntry("purpose", "VIDEO").containsEntry("level", "GOOD").containsEntry("target", null).containsEntry("unit", null)
+			.containsEntry("notice", null);
+		assertThat(readMap(build, "$.performance.requirements[0]"))
+			.isEqualTo(Map.of("name", "RAM", "needed", 16, "actual", 16, "unit", "GB", "ok", true));
+		assertThat(readMap(build, "$.performance.requirements[1]"))
+			.isEqualTo(Map.of("name", "VRAM", "needed", 4, "actual", 8, "unit", "GB", "ok", true));
+		assertThat(readMap(build, "$.performance.requirements[2]")).containsEntry("name", "DECODER").containsEntry("needed", null)
+			.containsEntry("ok", true);
+	}
+
+	@Test
+	void 색보정에_디코더가_없으면_RTX_50으로_바꿀_차액을_알린다() {
+		저장장치_2TB를_넣는다();
+		Object code = read(video("FHD", "COLOR"), "$.options[0].code");
+		assertThat(readMap(put(code, "GPU", 12), "$.performance")).containsEntry("level", "OK").containsEntry("fix",
+				Map.of("message", "RTX 50 그래픽카드로 바꾸면 예상 성능이 올라가요", "priceDiff", 10_000));
+	}
+
+	@Test
+	void 램을_비우면_용량을_몰라_계산하지_못했다고_알린다() {
+		저장장치_2TB를_넣는다();
+		Object code = read(video("FHD", "CUT"), "$.options[0].code");
+		MvcTestResult emptied = mvc.put().uri("/api/builds/{code}/items/RAM", code)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"items\": []}")
+			.exchange();
+		assertThat(readMap(emptied, "$.performance")).containsEntry("level", null).containsEntry("notice",
+				"램 용량을 몰라 영상 편집 예상 성능을 계산하지 못했어요");
+	}
+
+	@Test
+	void 로컬_AI_견적은_그래픽카드_메모리로_예상_성능을_준다() {
+		저장장치_2TB를_넣는다();
+		MvcTestResult build = build(read(localAi("CHAT"), "$.options[0].code"));
+		assertThat(readMap(build, "$.conditions"))
+			.isEqualTo(Map.of("purpose", "LOCAL_AI", "localAi", Map.of("runsLocally", true, "task", "CHAT")));
+		assertThat(readMap(build, "$.performance")).containsOnlyKeys("purpose", "level", "target", "value", "unit", "gpuFps", "cpuFps",
+				"bottleneck", "estimated", "settings", "measuredOn", "notice")
+			.containsEntry("purpose", "LOCAL_AI").containsEntry("level", "GOOD").containsEntry("target", 8).containsEntry("value", 8)
+			.containsEntry("unit", "GB").containsEntry("notice", null);
+	}
+
+	@Test
+	void 로컬_AI가_쾌적하지_않으면_쾌적한_그래픽카드와_차액을_알린다() {
+		저장장치_2TB를_넣는다();
+		Object code = read(localAi("CODING"), "$.options[0].code");
+		assertThat(readMap(build(code), "$.performance")).containsEntry("level", "OK").containsEntry("target", 12).containsEntry("fix",
+				Map.of("message", "쾌적하려면 RX 9060 XT 16GB", "priceDiff", 300_000));
+	}
+
+	@Test
+	void 저장장치_3TB는_SSD_두_개로_담고_간섭_확인을_통과한다() {
+		저장장치_2TB를_넣는다();
+		jdbc.update("INSERT INTO gpu_chipset (id, name, brand, tier, vram_gb, power_w) VALUES (5, 'RTX 5090', 'NVIDIA', '최상급', 32, 575)");
+		gpu(41, 5, 5_000_000);
+		part(42, "RAM", "시험 64GB", null, 900_000);
+		jdbc.update("INSERT INTO ram_spec (part_id, ram_type, total_gb, sticks, speed_mhz, height_mm) VALUES (42, 'DDR5', 64, 2, 6000, 32)");
+		part(43, "PSU", "시험 1000W", null, 150_000);
+		jdbc.update("INSERT INTO psu_spec (part_id, watt, efficiency, has_16pin, length_mm) VALUES (43, 1000, 'GOLD', TRUE, 140)");
+		part(44, "BOARD", "슬롯이 두 개인 보드", null, 120_000);
+		jdbc.update("INSERT INTO board_spec (part_id, socket, chipset, form_factor, ram_type, ram_slots, x16_slot_pos, cpu_to_x16_mm, m2_slots) VALUES (44, 'AM5', 'B650', 'M-ATX', 'DDR5', 2, 2, 90, 2)");
+		MvcTestResult build = build(read(localAi("ADVANCED"), "$.options[0].code"));
+		assertThat(read(build, "$.items[*].partId")).isEqualTo(List.of(1, 44, 42, 40, 6, 43, 8, 9, 41));
+		assertThat(readMap(build, "$")).containsEntry("verdict", "PASS").containsEntry("issues", List.of());
+	}
+
+	@Test
+	void 작업_용도도_최소_구성보다_예산이_적으면_만들_수_없다고_답한다() {
+		저장장치_2TB를_넣는다();
+		assertThat(readMap(post("{\"purpose\": \"VIDEO\", \"budget\": 800000, \"video\": {\"resolution\": \"FHD\", \"work\": \"CUT\"}}"), "$"))
+			.isEqualTo(Map.of("result", "IMPOSSIBLE", "options", List.of(), "minimumBudget", 970_000));
+	}
+
+	@Test
+	void AI_서비스만_쓰면_다른_용도를_고르라고_답한다() {
+		MvcTestResult result = post("{\"purpose\": \"LOCAL_AI\", \"budget\": 1500000, \"localAi\": {\"runsLocally\": false}}");
+		assertError(result, 400, "BAD_INPUT");
+		assertThat(result).bodyText().contains("다른 용도를 골라 주세요");
+	}
+
+	@Test
+	void 작업_용도_업그레이드는_아직_받지_않는다() {
+		옛_PC를_목록에_넣는다(40, 100);
+		assertError(post("{\"purpose\": \"VIDEO\", \"budget\": null, \"ownedItems\": [" + MY_PC + "], \"video\": {\"resolution\": \"FHD\", \"work\": \"CUT\"}}"),
+				400, "BAD_INPUT");
 	}
 
 	// ---------- 업그레이드 (#35) ----------

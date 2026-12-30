@@ -91,8 +91,17 @@ class BuildViewAssembler {
 	private Performance performanceOf(Build build, List<BuildItem> items, Map<Long, ListedPart> found) {
 		Optional<BuildItem> gpu = first(Kind.GPU, items);
 		Optional<BuildItem> cpu = first(Kind.CPU, items);
-		return build.getConditions() == null || gpu.isEmpty() || cpu.isEmpty() ? null : recommends
-			.findPerformance(build.getConditions(), found.get(gpu.get().partId()), found.get(cpu.get().partId()));
+		if (build.getConditions() == null || gpu.isEmpty() || cpu.isEmpty()) return null;
+		ListedPart listed = found.get(gpu.get().partId());
+		ItemPrice price = gpu.get().priceFrom(listed);
+		return recommends.findPerformance(build.getConditions(), new RecommendPort.Picked(listed, price == null ? 0 : price.amount(),
+				found.get(cpu.get().partId()), first(Kind.RAM, items).map(item -> totalGb(item, found.get(item.partId()))).orElse(null)));
+	}
+
+	/** 목록에 없는 램은 사용자가 넣은 용량을 쓴다. 모르면 null */
+	private static Integer totalGb(BuildItem ram, ListedPart part) {
+		Map<String, Object> spec = part == null ? ram.customSpec() : part.spec();
+		return spec != null && spec.get("totalGb") instanceof Number gb ? (Integer) (gb.intValue() * ram.quantity()) : null;
 	}
 
 	/** 가진 램이거나 그래픽카드, 램 중 하나라도 목록에 없으면 null */

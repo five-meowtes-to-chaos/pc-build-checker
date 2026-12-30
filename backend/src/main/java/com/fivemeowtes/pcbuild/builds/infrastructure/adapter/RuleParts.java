@@ -63,7 +63,7 @@ final class RuleParts {
 	private static Spec toSpec(Kind kind, Map<String, Object> spec, int quantity, boolean assumed) {
 		return switch (kind) {
 			case CPU -> new Spec.Cpu(text(spec, "socket"), text(spec, "ramTypes"), integer(spec, "maxPowerW"), text(spec, "tier"));
-			// m2Slots는 DB에 칸이 생기면 채워진다. 그 전에는 "SSD 하나 더"를 권하지 않는다
+			// m2Slots를 모르면 "SSD 하나 더"를 권하지 않는다
 			case BOARD -> new Spec.Board(text(spec, "socket"), text(spec, "chipset"), text(spec, "formFactor"),
 					text(spec, "ramType"), integer(spec, "m2Slots"), integer(spec, "x16SlotPos"), mm(spec, "cpuToX16Mm"));
 			case RAM -> {

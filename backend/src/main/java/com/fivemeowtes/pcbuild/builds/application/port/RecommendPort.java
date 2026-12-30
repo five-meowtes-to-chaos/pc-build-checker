@@ -9,12 +9,19 @@ import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
 /** 견적이 추천에 묻는 것 */
 public interface RecommendPort {
 
+	/** @return 추천한 견적이 아니면 null */
+	Performance findPerformance(Map<String, Object> conditions, Picked picked);
+
 	/**
-	 * @param gpu 목록에 없는 부품이면 null
-	 * @param cpu 목록에 없는 부품이면 null
-	 * @return 게임 견적이 아니면 null
+	 * 견적에 담긴 부품
+	 *
+	 * @param gpu      목록에 없는 부품이면 null
+	 * @param gpuPrice 가진 것이면 0
+	 * @param cpu      목록에 없는 부품이면 null
+	 * @param ramGb    램 전체 용량. 모르면 null
 	 */
-	Performance findPerformance(Map<String, Object> conditions, ListedPart gpu, ListedPart cpu);
+	record Picked(ListedPart gpu, int gpuPrice, ListedPart cpu, Integer ramGb) {
+	}
 
 	/**
 	 * @param cooler 목록에 없는 부품이면 null

@@ -37,6 +37,9 @@ class ExplanationService implements ExplanationUseCase {
 	/** 처음 쓰기 + 다시 쓰기 한 번 (05 P18 · P19) */
 	static final int TRIES = 2;
 
+	/** 설명에 영어 코드가 나오지 않게 우리말로 넘긴다 */
+	private static final Map<String, String> REQUIREMENTS = Map.of("RAM", "램", "VRAM", "그래픽카드 메모리");
+
 	private final BuildRepository builds;
 
 	private final BuildViewAssembler views;
@@ -125,7 +128,7 @@ class ExplanationService implements ExplanationUseCase {
 	}
 
 	/** 예상 성능(#34)에서 설명에 쓸 수 있는 값. 자료가 없으면 숫자 없이 안내만 넘긴다 */
-	private static Map<String, Object> performanceOf(BuildView.Performance performance) {
+	static Map<String, Object> performanceOf(BuildView.Performance performance) {
 		if (performance == null) {
 			return null;
 		}
@@ -139,6 +142,15 @@ class ExplanationService implements ExplanationUseCase {
 		values.put("bottleneck", performance.bottleneck() == null ? null : performance.bottleneck().name());
 		values.put("estimated", performance.estimated());
 		values.put("notice", performance.notice());
+		// 다른 제품을 권하지 않게 fix는 넘기지 않는다. 디코더는 notice가 알려 준다
+		if (performance.requirements() != null) {
+			values.put("requirements", performance.requirements()
+				.stream()
+				.filter(requirement -> REQUIREMENTS.containsKey(requirement.name()))
+				.map(requirement -> Map.of("name", REQUIREMENTS.get(requirement.name()), "needed", requirement.needed(), "actual",
+						requirement.actual(), "unit", requirement.unit(), "ok", requirement.ok()))
+				.toList());
+		}
 		return values;
 	}
 

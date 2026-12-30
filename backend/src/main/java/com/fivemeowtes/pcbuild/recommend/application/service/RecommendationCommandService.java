@@ -25,9 +25,14 @@ import com.fivemeowtes.pcbuild.recommend.application.usecase.RecommendationView.
 import com.fivemeowtes.pcbuild.recommend.application.usecase.RecommendationView.QuestionView;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.RecommendationView.Uncertain;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.RecommendationView.UpgradeChoice;
+import com.fivemeowtes.pcbuild.recommend.domain.model.AiGoal;
+import com.fivemeowtes.pcbuild.recommend.domain.model.AiPerformance;
+import com.fivemeowtes.pcbuild.recommend.domain.model.AiTask;
+import com.fivemeowtes.pcbuild.recommend.domain.model.Compatibility;
 import com.fivemeowtes.pcbuild.recommend.domain.model.GameGoal;
 import com.fivemeowtes.pcbuild.recommend.domain.model.GameGroup;
 import com.fivemeowtes.pcbuild.recommend.domain.model.GameRecommender;
+import com.fivemeowtes.pcbuild.recommend.domain.model.Goal;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Item;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Option;
 import com.fivemeowtes.pcbuild.recommend.domain.model.OwnedItem;
@@ -41,6 +46,10 @@ import com.fivemeowtes.pcbuild.recommend.domain.model.Upgrade;
 import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeRecommender;
 import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeResult;
 import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeResult.Status;
+import com.fivemeowtes.pcbuild.recommend.domain.model.VideoGoal;
+import com.fivemeowtes.pcbuild.recommend.domain.model.VideoWork;
+import com.fivemeowtes.pcbuild.recommend.domain.model.WorkGoal;
+import com.fivemeowtes.pcbuild.recommend.domain.model.WorkRecommender;
 import com.fivemeowtes.pcbuild.recommend.domain.repository.FrameRepository;
 
 @Service
@@ -68,11 +77,18 @@ class RecommendationCommandService implements RecommendationCommandUseCase {
 	@Override
 	public RecommendationView recommend(RecommendCommand command) {
 		boolean isUpgrade = !command.ownedItems().isEmpty();
-		GameGoal goal = goal(command, isUpgrade);
-		if (isUpgrade) return upgrade(goal, command.budget(), OwnedPc.of(owned(command.ownedItems())));
+		Goal goal = goal(command, isUpgrade);
+		if (isUpgrade) {
+			if (!(goal instanceof GameGoal game)) throw badInput("영상 편집과 로컬 AI 업그레이드는 아직 준비하고 있어요");
+			return upgrade(game, command.budget(), OwnedPc.of(owned(command.ownedItems())));
+		}
 		int budget = command.budget();
 		List<Item> shop = shop();
-		Recommendation result = new GameRecommender(shop, frames.findAll(), compat.prepare(shop)).recommend(goal, budget);
+		Compatibility compatibility = compat.prepare(goal.purpose(), shop);
+		Recommendation result = switch (goal) {
+			case GameGoal game -> new GameRecommender(shop, frames.findAll(), compatibility).recommend(game, budget);
+			case WorkGoal work -> new WorkRecommender(shop, compatibility).recommend(work, budget);
+		};
 		if (result.sides().isEmpty()) {
 			Integer minimum = result.minimumBudget();
 			// 최소 금액보다 예산이 많은데도 못 만들었으면 예산이 아니라 팔 부품이 모자란 것이다
@@ -105,7 +121,7 @@ class RecommendationCommandService implements RecommendationCommandUseCase {
 		return DomainException.unavailable("NO_PARTS", "지금은 견적을 만들 부품이 모자라요. 잠시 뒤 다시 시도해 주세요");
 	}
 
-	private RecommendationView save(List<Side> sides, GameGoal goal, Integer budget) {
+	private RecommendationView save(List<Side> sides, Goal goal, Integer budget) {
 		List<Option> options = sides.getFirst().options();
 		List<String> codes = builds.save(sides, goal.toConditions(), budget);
 		return new RecommendationView("OK", IntStream.range(0, options.size()).mapToObj(i -> {
@@ -172,13 +188,34 @@ class RecommendationCommandService implements RecommendationCommandUseCase {
 				isProductUnknown, false);
 	}
 
-	private static GameGoal goal(RecommendCommand command, boolean isUpgrade) {
+	private static Goal goal(RecommendCommand command, boolean isUpgrade) {
 		if (command.purpose() == null) throw badInput("용도를 골라 주세요");
-		if (parse(Purpose.class, command.purpose()) != Purpose.GAME) throw badInput("영상 편집과 로컬 AI 견적은 아직 준비하고 있어요");
+		Purpose purpose = parse(Purpose.class, command.purpose());
 		// 업그레이드 예산은 비울 수 있고 하한이 없다 (05 P6, P25)
 		if (isUpgrade && command.budget() != null && command.budget() <= 0) throw badInput("예산을 확인해 주세요");
 		if (!isUpgrade && (command.budget() == null || command.budget() < MIN_BUDGET)) throw badInput("예산은 80만 원부터 넣을 수 있어요");
-		RecommendCommand.Game game = command.game();
+		return switch (purpose) {
+			case GAME -> gameGoal(command.game());
+			case VIDEO -> videoGoal(command.video());
+			case LOCAL_AI -> aiGoal(command.localAi());
+		};
+	}
+
+	private static WorkGoal videoGoal(RecommendCommand.Video video) {
+		if (video == null || video.resolution() == null || video.work() == null) throw badInput("편집 해상도와 작업을 골라 주세요");
+		Resolution resolution = parse(Resolution.class, video.resolution());
+		if (resolution == Resolution.QHD) throw badInput("영상 편집 해상도는 FHD와 4K 중에서 골라 주세요");
+		return new VideoGoal(resolution, parse(VideoWork.class, video.work()));
+	}
+
+	private static WorkGoal aiGoal(RecommendCommand.LocalAi ai) {
+		if (ai == null || ai.runsLocally() == null) throw badInput("내 PC에서 직접 돌리는지 골라 주세요");
+		if (!ai.runsLocally()) throw badInput(AiPerformance.SERVICE_ONLY);
+		if (ai.task() == null) throw badInput("하고 싶은 일을 골라 주세요");
+		return new AiGoal(parse(AiTask.class, ai.task()));
+	}
+
+	private static GameGoal gameGoal(RecommendCommand.Game game) {
 		if (game == null || game.gameGroup() == null) throw badInput("게임 종류를 골라 주세요");
 		GameGroup group = parse(GameGroup.class, game.gameGroup());
 		if (group == GameGroup.LIGHT) return GameGoal.light();

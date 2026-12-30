@@ -1,10 +1,12 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /** 규격 · 전력 · 발열 · 부품 균형 판정. 기준은 문서 레포 01-problem.md 5-1이다. */
 public final class CompatRules {

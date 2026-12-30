@@ -204,13 +204,19 @@ public final class FactChecker {
 		return numbers;
 	}
 
-	/** 조건과 예상 성능의 숫자, 해상도 이름에 딸린 숫자 */
+	/** 조건과 예상 성능의 숫자, 안내 문구에 있는 숫자, 해상도 이름에 딸린 숫자 */
 	private static void addValues(Object value, Set<Double> numbers) {
 		if (value instanceof Number number) {
 			numbers.add(number.doubleValue());
 		}
 		else if (value instanceof String text && RESOLUTIONS.containsKey(text.toUpperCase(Locale.ROOT))) {
 			numbers.addAll(RESOLUTIONS.get(text.toUpperCase(Locale.ROOT)));
+		}
+		else if (value instanceof String text) {
+			Matcher matcher = NUMBER.matcher(text);
+			while (matcher.find()) {
+				numbers.add(parse(matcher.group()));
+			}
 		}
 		else if (value instanceof Map<?, ?> map) {
 			map.values().forEach(inner -> addValues(inner, numbers));

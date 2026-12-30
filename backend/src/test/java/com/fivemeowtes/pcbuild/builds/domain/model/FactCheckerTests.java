@@ -104,6 +104,16 @@ class FactCheckerTests {
 	}
 
 	@Test
+	void 예상_성능의_근거와_안내_문구에_있는_숫자를_쓸_수_있다() {
+		Map<String, Object> performance = Map.of("level", "GOOD", "requirements",
+				List.of(Map.of("name", "그래픽카드 메모리", "needed", 12, "actual", 16, "unit", "GB")), "notice",
+				"카메라로 찍은 H.264 4:2:2 영상은 재생이 끊길 수 있어요");
+		ExplanationFacts facts = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), performance);
+		assertEquals(List.of(), FactChecker.check("그래픽카드 메모리는 12GB가 필요한데 16GB라 넉넉해요. H.264 4:2:2 영상은 끊길 수 있어요.", facts));
+		assertEquals(List.of(new Mismatch(Type.NUMBER, "24")), FactChecker.check("메모리는 24GB예요.", facts));
+	}
+
+	@Test
 	void 빈_글과_너무_긴_글은_틀린_것이다() {
 		assertEquals(List.of(Type.EMPTY), types(" "));
 		assertEquals(List.of(Type.TOO_LONG), types("좋아요. ".repeat(90)));

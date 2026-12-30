@@ -25,13 +25,18 @@ final class BuildFinder {
 	List<Item> cheapest(String chipset, String cpuModel, Memory memory) {
 		Search search = new Search(memory.isLowered());
 		for (Kind kind : ORDER) {
-			search.choices.add(shop.stream()
+			if (kind == Kind.STORAGE) memory.ssds().forEach(gb -> search.choices.add(ssds(gb)));
+			else search.choices.add(shop.stream()
 				.filter(item -> item.kind() == kind && isWanted(item, chipset, cpuModel, memory))
 				.toList());
 		}
 		if (search.choices.stream().anyMatch(List::isEmpty)) return null;
 		search.pick(new ArrayList<>(), 0);
 		return search.best;
+	}
+
+	private List<Item> ssds(int gb) {
+		return shop.stream().filter(item -> item.kind() == Kind.STORAGE && item.has("capacityGb", gb)).toList();
 	}
 
 	static int total(List<Item> items) {
@@ -43,9 +48,14 @@ final class BuildFinder {
 			case CPU -> isModel(item.name(), cpuModel);
 			case GPU -> chipset.equals(item.text("chipset"));
 			case RAM -> item.has("totalGb", memory.gb()) && item.has("speedMhz", memory.speedMhz());
-			case STORAGE -> item.has("capacityGb", memory.storageGb());
+			case BOARD -> hasRoom(item, memory.ssds().size());
 			default -> true;
 		};
+	}
+
+	/** SSD 하나는 어느 보드에나 들어간다. 두 개부터는 슬롯 수를 아는 보드만 쓴다 */
+	private static boolean hasRoom(Item board, int ssds) {
+		return ssds == 1 || board.number("m2Slots") != null && board.number("m2Slots") >= ssds;
 	}
 
 	/** "250K Plus"처럼 띄어 쓴 이름도 있어 낱말 단위로 찾는다 */

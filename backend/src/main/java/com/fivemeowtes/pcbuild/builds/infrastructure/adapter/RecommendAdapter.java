@@ -5,10 +5,13 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import com.fivemeowtes.pcbuild.builds.application.port.RecommendPort;
+import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Fix;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Performance;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.RamUpgrade;
+import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Requirement;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceQueryUseCase;
+import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceQueryUseCase.CurrentParts;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceQueryUseCase.CurrentRam;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceQueryUseCase.RamUpgradeView;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceView;
@@ -24,12 +27,20 @@ class RecommendAdapter implements RecommendPort {
 	}
 
 	@Override
-	public Performance findPerformance(Map<String, Object> conditions, ListedPart gpu, ListedPart cpu) {
-		PerformanceView p = performances.findPerformance(conditions, gpu == null ? null : (String) gpu.spec().get("chipset"),
-				cpu == null ? null : cpu.name());
+	public Performance findPerformance(Map<String, Object> conditions, Picked picked) {
+		Map<String, Object> gpu = picked.gpu() == null ? Map.of() : picked.gpu().spec();
+		PerformanceView p = performances.findPerformance(conditions,
+				new CurrentParts((String) gpu.get("chipset"), gpu.get("vramGb") instanceof Number gb ? (Integer) gb.intValue() : null,
+						picked.gpuPrice(), picked.cpuName(), picked.ramGb()));
 		return p == null ? null
 				: new Performance(p.purpose(), p.level(), p.target(), p.value(), p.unit(), p.gpuFps(), p.cpuFps(),
-						p.bottleneck(), p.estimated(), p.settings(), p.measuredOn(), p.notice());
+						p.bottleneck(), p.estimated(), p.settings(), p.measuredOn(), p.notice(),
+						p.requirements() == null ? null
+								: p.requirements()
+									.stream()
+									.map(r -> new Requirement(r.name(), r.needed(), r.actual(), r.unit(), r.ok()))
+									.toList(),
+						p.fix() == null ? null : new Fix(p.fix().message(), p.fix().priceDiff()));
 	}
 
 	@Override

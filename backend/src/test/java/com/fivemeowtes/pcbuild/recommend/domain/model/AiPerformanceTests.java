@@ -3,9 +3,11 @@ package com.fivemeowtes.pcbuild.recommend.domain.model;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 import com.fivemeowtes.pcbuild.recommend.domain.model.AiPerformance.Card;
 
 /** 기준 구현 test_rec_work.py의 test_ai_comfortable_cards_match_plan, test_ai_plan_example, test_ai_service_only_p13, test_unknown_vram */
@@ -37,7 +39,7 @@ class AiPerformanceTests {
 	@Test
 	void 쾌적이_아니면_문턱을_넘는_가장_낮은_카드를_붙인다() {
 		assertThat(AiPerformance.judge(AiTask.ADVANCED, true, 16, 32, SELLING))
-			.isEqualTo(new AiPerformance(Level.OK, 24, 16, null, "쾌적하려면 RTX 5090"));
+			.isEqualTo(new AiPerformance(Level.OK, 24, 16, null, new GpuFix("쾌적하려면 RTX 5090", List.of("RTX 5090"))));
 	}
 
 	@Test
@@ -74,6 +76,18 @@ class AiPerformanceTests {
 	void 쾌적이_아닌데_램_용량을_모르면_계산하지_않는다() {
 		assertThat(AiPerformance.judge(AiTask.ADVANCED, true, 16, null, SELLING))
 			.isEqualTo(new AiPerformance(null, 24, 16, AiPerformance.UNKNOWN_RAM, null));
+	}
+
+	@Test
+	void 파는_그래픽카드를_등급_순으로_세운다() {
+		List<Item> gpus = List.of(gpu("RTX 5090", 32), gpu("RX 9060 XT 16GB", 16), gpu("RTX 5060 Ti 16GB", 16), gpu("RTX 5060 Ti 16GB", 16),
+				gpu("RTX 5080", 16), gpu("RX 7600", 8));
+		assertThat(Card.of(gpus)).containsExactly(new Card("RX 7600", 8), new Card("RTX 5060 Ti 16GB", 16),
+				new Card("RX 9060 XT 16GB", 16), new Card("RTX 5080", 16), new Card("RTX 5090", 32));
+	}
+
+	static Item gpu(String chipset, int vramGb) {
+		return new Item(1, Kind.GPU, chipset, 1, Map.of("chipset", chipset, "vramGb", vramGb));
 	}
 
 }

@@ -116,7 +116,7 @@ class GameRecommenderTests {
 	}
 
 	static Recommendation recommend(List<Item> shop, GameGoal goal, int budget) {
-		return new GameRecommender(shop, frames(), new CompatAdapter(new CheckService()).prepare(shop)).recommend(goal, budget);
+		return new GameRecommender(shop, frames(), new CompatAdapter(new CheckService()).prepare(Purpose.GAME, shop)).recommend(goal, budget);
 	}
 
 	static List<Option> options(Recommendation result, Brand brand) {
@@ -178,7 +178,7 @@ class GameRecommenderTests {
 	@Test
 	void 판정이_더_좋은_브랜드가_앞이다() {
 		FrameTable frames = frames().gpu("RTX 5060", GameGroup.AAA, false, Resolution.FHD, frame(55));
-		assertThat(new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(shop())).recommend(FHD_60, 300).sides())
+		assertThat(new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(Purpose.GAME, shop())).recommend(FHD_60, 300).sides())
 			.extracting(Side::brand)
 			.containsExactly(Brand.AMD, Brand.NVIDIA);
 	}
@@ -191,7 +191,7 @@ class GameRecommenderTests {
 	@Test
 	void 보급은_예산이_모자라면_램을_먼저_낮춘다() {
 		FrameTable frames = frames().gpu("RTX 5060", GameGroup.AAA, false, Resolution.FHD, frame(55));
-		List<Option> options = options(new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(shop())).recommend(FHD_60, 160),
+		List<Option> options = options(new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(Purpose.GAME, shop())).recommend(FHD_60, 160),
 				Brand.NVIDIA);
 		assertThat(options).extracting(Option::variant).containsExactly(Variant.IN_BUDGET, Variant.MEET_GOAL);
 		assertThat(names(options.getFirst())).contains("RTX 5060 제품", "16GB 5600");
@@ -210,7 +210,7 @@ class GameRecommenderTests {
 	@Test
 	void 급_표보다_낮은_부품으로도_쾌적이면_하나만_준다() {
 		FrameTable frames = frames().gpu("RTX 5050", GameGroup.AAA, false, Resolution.FHD, frame(60));
-		List<Option> options = options(new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(shop())).recommend(FHD_60, 125),
+		List<Option> options = options(new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(Purpose.GAME, shop())).recommend(FHD_60, 125),
 				Brand.NVIDIA);
 		assertThat(options).extracting(Option::variant).containsExactly(Variant.ENOUGH);
 		assertThat(names(options.getFirst())).contains("RTX 5050 제품");
@@ -252,7 +252,7 @@ class GameRecommenderTests {
 		for (String cpu : List.of("7500F", "225F", "9600X", "250K Plus", "7800X3D", "270K Plus")) {
 			frames.cpu(cpu, GameGroup.AAA, false, frame(100));
 		}
-		Recommendation result = new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(shop())).recommend(FHD_144, 260);
+		Recommendation result = new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(Purpose.GAME, shop())).recommend(FHD_144, 260);
 		assertThat(names(options(result, Brand.NVIDIA).getFirst())).contains("RTX 5060 Ti 16GB 제품");
 	}
 
@@ -260,7 +260,7 @@ class GameRecommenderTests {
 	void 프레임이_같아도_보급은_그래픽카드보다_램을_먼저_낮춘다() {
 		FrameTable frames = frames().gpu("RTX 5050", GameGroup.AAA, false, Resolution.FHD, frame(130))
 			.gpu("RTX 5060", GameGroup.AAA, false, Resolution.FHD, frame(140));
-		Recommendation result = new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(shop())).recommend(FHD_60, 160);
+		Recommendation result = new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(Purpose.GAME, shop())).recommend(FHD_60, 160);
 		assertThat(names(options(result, Brand.NVIDIA).getFirst())).contains("RTX 5060 제품", "16GB 5600");
 	}
 
@@ -346,7 +346,7 @@ class GameRecommenderTests {
 	@Test
 	void 프레임_값이_없는_카드보다_있는_카드를_먼저_고른다() {
 		FrameTable frames = frames().gpu("RTX 5060 Ti 16GB", GameGroup.AAA, false, Resolution.UHD, frame(20));
-		Option option = new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(shop())).recommend(UHD_60, 280)
+		Option option = new GameRecommender(shop(), frames, new CompatAdapter(new CheckService()).prepare(Purpose.GAME, shop())).recommend(UHD_60, 280)
 			.sides()
 			.getFirst()
 			.options()

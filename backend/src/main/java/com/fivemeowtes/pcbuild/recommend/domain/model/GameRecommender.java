@@ -24,6 +24,8 @@ public final class GameRecommender {
 			Map.entry("RX 9070", "중상급"), Map.entry("RTX 5070 Ti", "상급"), Map.entry("RX 9070 XT", "상급"),
 			Map.entry("RTX 5080", "최상급"), Map.entry("RTX 5090", "최상급"));
 
+	private static final List<String> TIERS = List.of("입문", "보급", "중급", "중상급", "상급", "최상급");
+
 	/** 낮은 등급부터 (AMD, 인텔). 작업용 9950X는 게임 견적에 쓰지 않는다 */
 	private static final List<List<String>> CPUS = List.of(List.of("7500F", "225F"), List.of("9600X", "250K Plus"),
 			List.of("7800X3D", "270K Plus"), List.of("9800X3D", "285K"));
@@ -121,6 +123,14 @@ public final class GameRecommender {
 		return GPU_TIERS.get(gpu);
 	}
 
+	/** 파는 그래픽카드를 낮은 등급부터. 등급이 같으면 엔비디아가 앞이다 */
+	static List<String> gpusByTier() {
+		return Stream.of(Brand.values())
+			.flatMap(brand -> GPUS.get(brand).stream())
+			.sorted(Comparator.comparing(gpu -> TIERS.indexOf(GPU_TIERS.get(gpu))))
+			.toList();
+	}
+
 	/** 급 표에 나오는 CPU 모델 이름 */
 	static List<String> cpuModels() {
 		return CPUS.stream().flatMap(List::stream).toList();
@@ -131,7 +141,7 @@ public final class GameRecommender {
 		return Stream.of(Memory.basic(tier), Memory.lowered(tier)).filter(Objects::nonNull);
 	}
 
-	private static int cpuTier(String cpu) {
+	static int cpuTier(String cpu) {
 		for (int tier = 0; tier < CPUS.size(); tier++) {
 			if (CPUS.get(tier).contains(cpu)) return tier;
 		}

@@ -14,6 +14,7 @@ import com.fivemeowtes.pcbuild.recommend.application.port.CompatPort;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Compatibility;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Item;
 import com.fivemeowtes.pcbuild.recommend.domain.model.OwnedItem;
+import com.fivemeowtes.pcbuild.recommend.domain.model.Purpose;
 import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeCheck;
 import com.fivemeowtes.pcbuild.recommend.domain.model.UpgradeCheck.Clash;
 
@@ -28,10 +29,10 @@ public class CompatAdapter implements CompatPort {
 	}
 
 	@Override
-	public Compatibility prepare(List<Item> shop) {
+	public Compatibility prepare(Purpose purpose, List<Item> shop) {
 		Map<Long, CheckTarget.Part> parts = shop.stream().collect(Collectors.toMap(Item::partId, CompatAdapter::toPart));
 		return (picked, isRamLowered) -> check
-			.findIssues(new CheckTarget("GAME", picked.stream().map(item -> parts.get(item.partId())).toList()))
+			.findIssues(new CheckTarget(purpose.name(), picked.stream().map(item -> parts.get(item.partId())).toList()))
 			.stream()
 			.allMatch(issue -> isRamLowered && issue.check().equals("BALANCE_RAM"));
 	}

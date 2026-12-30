@@ -7,14 +7,23 @@ public interface PerformanceQueryUseCase {
 
 	/**
 	 * @param conditions 추천할 때 저장한 조건. 직접 고른 견적이면 null
-	 * @param chipset    그래픽카드 칩셋. 모르면 null
-	 * @param cpuName    CPU 상품 이름. 모르면 null
-	 * @return 게임 견적이 아니면 null
+	 * @return 추천한 견적이 아니면 null
 	 */
-	PerformanceView findPerformance(Map<String, Object> conditions, String chipset, String cpuName);
+	PerformanceView findPerformance(Map<String, Object> conditions, CurrentParts parts);
 
 	/** @return 알릴 것이 없으면 null */
 	RamUpgradeView findRamUpgrade(Map<String, Object> conditions, CurrentRam ram);
+
+	/**
+	 * 모르는 값은 null
+	 *
+	 * @param chipset  그래픽카드 칩셋
+	 * @param gpuPrice 견적에 담긴 그래픽카드 가격(원). 가진 것이면 0
+	 * @param cpuName  CPU 상품 이름
+	 * @param ramGb    램 전체 용량
+	 */
+	record CurrentParts(String chipset, Integer vramGb, int gpuPrice, String cpuName, Integer ramGb) {
+	}
 
 	/**
 	 * @param price      견적에 담긴 램 가격(원)

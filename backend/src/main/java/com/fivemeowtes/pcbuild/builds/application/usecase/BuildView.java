@@ -13,13 +13,13 @@ import com.fivemeowtes.pcbuild.common.domain.Kind;
  * @param verdict     고른 부품끼리의 판정. 맞춰 볼 부품이 없으면 null
  * @param performance 예상 성능. 게임 견적이 아니면 null
  * @param ramUpgrade  최상급 게임 견적에서 램을 32GB로 낮췄으면 64GB로 올릴 때의 차액. 아니면 null
- * @param upgrade     업그레이드에서 바꾼 것 (#35)
+ * @param upgrade     업그레이드에서 바꾼 것. 아니면 null
  * @param explanation AI 설명 (#48)
  * @param shared      공유한 날의 값. 공유용 사본이 아니면 null
  */
 public record BuildView(String code, String name, int revision, boolean readOnly, String variant, String siblingCode,
 		OtherBrand otherBrand, Map<String, Object> conditions, Integer budget, int total, List<Map<String, Object>> items,
-		String verdict, List<CheckView.Issue> issues, Performance performance, RamUpgrade ramUpgrade, Object upgrade,
+		String verdict, List<CheckView.Issue> issues, Performance performance, RamUpgrade ramUpgrade, UpgradeView upgrade,
 		Object explanation, Purchase purchase, Shared shared) {
 
 	/**

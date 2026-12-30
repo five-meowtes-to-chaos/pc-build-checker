@@ -28,7 +28,13 @@
             "alternatives": []
           }
         ],
-        "unknown": []
+        "unknown": [],
+        "uncertain": [
+          {
+            "kind": "GPU",
+            "message": "기준 근처라 확실하지 않아요"
+          }
+        ]
       }
     }
   ],

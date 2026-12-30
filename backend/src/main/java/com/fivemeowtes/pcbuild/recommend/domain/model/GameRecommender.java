@@ -28,6 +28,11 @@ public final class GameRecommender {
 	private static final List<List<String>> CPUS = List.of(List.of("7500F", "225F"), List.of("9600X", "250K Plus"),
 			List.of("7800X3D", "270K Plus"), List.of("9800X3D", "285K"));
 
+	/** 예상 성능이 좋은 브랜드부터, 같으면 싼 것부터 */
+	static final Comparator<Side> BETTER_FIRST = Comparator
+		.comparing((Side side) -> rank(side.options().getFirst().performance()))
+		.thenComparing(side -> side.options().getFirst().total());
+
 	private record Pair(String gpu, String cpu, Memory memory) {
 	}
 
@@ -54,8 +59,7 @@ public final class GameRecommender {
 			if (!options.isEmpty()) sides.add(new Side(brand, options));
 		});
 		if (sides.isEmpty()) return new Recommendation(List.of(), minimum(row));
-		sides.sort(Comparator.comparing((Side side) -> rank(side.options().getFirst().performance()))
-			.thenComparing(side -> side.options().getFirst().total()));
+		sides.sort(BETTER_FIRST);
 		return new Recommendation(sides, null);
 	}
 
@@ -96,12 +100,25 @@ public final class GameRecommender {
 
 	/** 급 표보다 높지 않은 모든 짝 */
 	private static Stream<Pair> upTo(Brand brand, String topGpu, List<String> topCpus) {
-		int topCpuTier = topCpus.stream().mapToInt(GameRecommender::cpuTier).max().orElseThrow();
-		List<String> cpus = CPUS.subList(0, topCpuTier + 1).stream().flatMap(List::stream).toList();
-		return GPUS.get(brand)
-			.subList(0, GPUS.get(brand).indexOf(topGpu) + 1)
-			.stream()
+		List<String> cpus = cpusUpTo(topCpus);
+		return gpusUpTo(brand, topGpu).stream()
 			.flatMap(gpu -> memories(gpu).flatMap(memory -> cpus.stream().map(cpu -> new Pair(gpu, cpu, memory))));
+	}
+
+	/** 낮은 등급부터 이 그래픽카드까지 */
+	static List<String> gpusUpTo(Brand brand, String top) {
+		return GPUS.get(brand).subList(0, GPUS.get(brand).indexOf(top) + 1);
+	}
+
+	/** 낮은 등급부터 이 중 가장 높은 등급까지 */
+	static List<String> cpusUpTo(List<String> top) {
+		int topTier = top.stream().mapToInt(GameRecommender::cpuTier).max().orElseThrow();
+		return CPUS.subList(0, topTier + 1).stream().flatMap(List::stream).toList();
+	}
+
+	/** 우리가 파는 그래픽카드의 등급 */
+	static String tierOf(String gpu) {
+		return GPU_TIERS.get(gpu);
 	}
 
 	/** 급 표에 나오는 CPU 모델 이름 */
@@ -146,7 +163,7 @@ public final class GameRecommender {
 	private Option option(Variant variant, Priced priced, GameGoal goal, int budget) {
 		Pair pair = priced.pair();
 		return new Option(variant, priced.items(), priced.total(), priced.total() - budget,
-				Performance.judge(goal, pair.gpu(), pair.cpu(), frames));
+				Performance.judge(goal, pair.gpu(), pair.cpu(), frames), null);
 	}
 
 	/** 이 조건에서 추천할 수 있는 견적 중 가장 싼 것의 총액. 이 예산이면 견적이 나온다 */

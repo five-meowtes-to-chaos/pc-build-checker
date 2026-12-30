@@ -28,7 +28,8 @@
             "alternatives": []
           }
         ],
-        "unknown": []
+        "unknown": [],
+        "uncertain": []
       }
     },
     {
@@ -58,7 +59,8 @@
             "alternatives": []
           }
         ],
-        "unknown": []
+        "unknown": [],
+        "uncertain": []
       }
     }
   ],

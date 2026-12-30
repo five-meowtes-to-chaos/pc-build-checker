@@ -11,6 +11,13 @@ public interface PerformanceQueryUseCase {
 	 */
 	PerformanceView findPerformance(Map<String, Object> conditions, CurrentParts parts);
 
+	/**
+	 * 다른 용도로 쓰면 낼 성능. 바꿀 부품은 추천하지 않는다 (12/28 확정, PM)
+	 *
+	 * @param parts 그래픽카드나 CPU를 고르지 않았으면 null
+	 */
+	PerformanceView findOtherUse(OtherUse use, CurrentParts parts);
+
 	/** @return 알릴 것이 없으면 null */
 	RamUpgradeView findRamUpgrade(Map<String, Object> conditions, CurrentRam ram);
 

@@ -32,6 +32,7 @@ import com.fivemeowtes.pcbuild.builds.application.port.RecommendPort;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.CheckView;
 import com.fivemeowtes.pcbuild.builds.application.usecase.ExplanationView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.OtherUse;
 import com.fivemeowtes.pcbuild.builds.application.usecase.PurchaseView;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.model.BuildItem;
@@ -186,6 +187,11 @@ class ExplanationServiceTests {
 
 		@Override
 		public BuildView.Performance findPerformance(Map<String, Object> conditions, Picked picked) {
+			return null;
+		}
+
+		@Override
+		public BuildView.Performance findOtherUse(OtherUse use, Picked picked) {
 			return null;
 		}
 

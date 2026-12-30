@@ -10,6 +10,7 @@ import com.fivemeowtes.pcbuild.builds.application.port.CheckPort;
 import com.fivemeowtes.pcbuild.builds.application.port.PartPort;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildQueryUseCase;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView;
+import com.fivemeowtes.pcbuild.builds.application.usecase.OtherUse;
 import com.fivemeowtes.pcbuild.builds.domain.model.Build;
 import com.fivemeowtes.pcbuild.builds.domain.repository.BuildRepository;
 import com.fivemeowtes.pcbuild.common.domain.DomainException;
@@ -43,6 +44,11 @@ class BuildQueryService implements BuildQueryUseCase {
 	public Map<Kind, Map<String, Object>> findDimensions(String code) {
 		Build build = find(code);
 		return BuildCommandService.dimensions(build, parts.findParts(build.partIds()));
+	}
+
+	@Override
+	public BuildView.Performance findOtherUse(String code, OtherUse use) {
+		return views.otherUseOf(find(code), use);
 	}
 
 	@Override

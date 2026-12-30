@@ -7,8 +7,12 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 import com.fivemeowtes.pcbuild.common.domain.Kind;
+import com.fivemeowtes.pcbuild.recommend.application.command.RecommendCommand.Game;
+import com.fivemeowtes.pcbuild.recommend.application.command.RecommendCommand.LocalAi;
+import com.fivemeowtes.pcbuild.recommend.application.command.RecommendCommand.Video;
 import com.fivemeowtes.pcbuild.recommend.application.port.CompatPort;
 import com.fivemeowtes.pcbuild.recommend.application.port.PartPort;
+import com.fivemeowtes.pcbuild.recommend.application.usecase.OtherUse;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceQueryUseCase;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceView;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceView.Fix;
@@ -18,6 +22,8 @@ import com.fivemeowtes.pcbuild.recommend.domain.model.AiPerformance;
 import com.fivemeowtes.pcbuild.recommend.domain.model.AiPerformance.Card;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Compatibility;
 import com.fivemeowtes.pcbuild.recommend.domain.model.GameGoal;
+import com.fivemeowtes.pcbuild.recommend.domain.model.GameGroup;
+import com.fivemeowtes.pcbuild.recommend.domain.model.Goal;
 import com.fivemeowtes.pcbuild.recommend.domain.model.GpuFix;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Item;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Level;
@@ -31,6 +37,10 @@ import com.fivemeowtes.pcbuild.recommend.domain.repository.FrameRepository;
 
 @Service
 class PerformanceQueryService implements PerformanceQueryUseCase {
+
+	private static final String PICK_PARTS = "그래픽카드와 CPU를 고르면 예상 성능을 볼 수 있어요";
+
+	private static final String LIGHT = "가벼운 게임은 입문 등급 그래픽카드면 충분해요";
 
 	private final FrameRepository frames;
 
@@ -47,16 +57,38 @@ class PerformanceQueryService implements PerformanceQueryUseCase {
 	@Override
 	public PerformanceView findPerformance(Map<String, Object> conditions, CurrentParts now) {
 		GameGoal goal = GameGoal.from(conditions);
-		if (goal == null) return workPerformance(WorkGoal.from(conditions), now);
+		return goal == null ? workPerformance(WorkGoal.from(conditions), now, parts.findSellable(Kind.GPU)) : gamePerformance(goal, now);
+	}
+
+	@Override
+	public PerformanceView findOtherUse(OtherUse use, CurrentParts now) {
+		Goal goal = GoalReader.read(GoalReader.purpose(use.purpose()),
+				new Game(use.gameGroup(), use.resolution(), use.targetFps(), use.rayTracing()), new Video(use.resolution(), use.work()),
+				new LocalAi(true, use.task()));
+		// 가벼운 게임은 부품을 고르지 않아도 답이 같다
+		if (goal instanceof GameGoal game && game.group() == GameGroup.LIGHT) return unjudged(goal, LIGHT);
+		if (now == null) return unjudged(goal, PICK_PARTS);
+		return switch (goal) {
+			case GameGoal game -> gamePerformance(game, now);
+			// 파는 카드를 넘기지 않으면 바꿀 부품을 찾지 않는다
+			case WorkGoal work -> workPerformance(work, now, List.of());
+		};
+	}
+
+	private static PerformanceView unjudged(Goal goal, String notice) {
+		return new PerformanceView(goal.purpose().name(), null, null, null, null, null, null, null, false, null, null, notice,
+				goal instanceof VideoGoal ? List.of() : null, null);
+	}
+
+	private PerformanceView gamePerformance(GameGoal goal, CurrentParts now) {
 		Performance p = Performance.judge(goal, now.chipset(), now.cpuName(), frames.findAll());
 		return new PerformanceView(Purpose.GAME.name(), p.level() == null ? null : p.level().name(), p.target(), p.value(),
 				p.target() == null ? null : "fps", p.gpuFps(), p.cpuFps(), p.bottleneck(), p.estimated(), p.settings(),
 				p.measuredOn(), p.notice(), null, null);
 	}
 
-	private PerformanceView workPerformance(WorkGoal goal, CurrentParts now) {
+	private static PerformanceView workPerformance(WorkGoal goal, CurrentParts now, List<Item> gpus) {
 		if (goal == null) return null;
-		List<Item> gpus = parts.findSellable(Kind.GPU);
 		List<Card> selling = Card.of(gpus);
 		return switch (goal) {
 			case VideoGoal video -> {

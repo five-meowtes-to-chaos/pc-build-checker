@@ -9,6 +9,7 @@ import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Fix;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Performance;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.RamUpgrade;
 import com.fivemeowtes.pcbuild.builds.application.usecase.BuildView.Requirement;
+import com.fivemeowtes.pcbuild.builds.application.usecase.OtherUse;
 import com.fivemeowtes.pcbuild.builds.domain.model.ListedPart;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceQueryUseCase;
 import com.fivemeowtes.pcbuild.recommend.application.usecase.PerformanceQueryUseCase.CurrentParts;
@@ -28,10 +29,23 @@ class RecommendAdapter implements RecommendPort {
 
 	@Override
 	public Performance findPerformance(Map<String, Object> conditions, Picked picked) {
+		return toPerformance(performances.findPerformance(conditions, toCurrent(picked)));
+	}
+
+	@Override
+	public Performance findOtherUse(OtherUse use, Picked picked) {
+		return toPerformance(performances.findOtherUse(new com.fivemeowtes.pcbuild.recommend.application.usecase.OtherUse(use.purpose(),
+				use.gameGroup(), use.resolution(), use.targetFps(), Boolean.TRUE.equals(use.rayTracing()), use.work(), use.task()),
+				picked == null ? null : toCurrent(picked)));
+	}
+
+	private static CurrentParts toCurrent(Picked picked) {
 		Map<String, Object> gpu = picked.gpu() == null ? Map.of() : picked.gpu().spec();
-		PerformanceView p = performances.findPerformance(conditions,
-				new CurrentParts((String) gpu.get("chipset"), gpu.get("vramGb") instanceof Number gb ? (Integer) gb.intValue() : null,
-						picked.gpuPrice(), picked.cpuName(), picked.ramGb()));
+		return new CurrentParts((String) gpu.get("chipset"), gpu.get("vramGb") instanceof Number gb ? (Integer) gb.intValue() : null,
+				picked.gpuPrice(), picked.cpuName(), picked.ramGb());
+	}
+
+	private static Performance toPerformance(PerformanceView p) {
 		return p == null ? null
 				: new Performance(p.purpose(), p.level(), p.target(), p.value(), p.unit(), p.gpuFps(), p.cpuFps(),
 						p.bottleneck(), p.estimated(), p.settings(), p.measuredOn(), p.notice(),

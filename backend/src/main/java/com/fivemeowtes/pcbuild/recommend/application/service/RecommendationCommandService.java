@@ -158,6 +158,7 @@ class RecommendationCommandService implements RecommendationCommandUseCase {
 		if (item.kind() == null) throw badInput("부품 종류를 보내 주세요");
 		Kind kind = parse(Kind.class, item.kind());
 		int quantity = item.quantity() == null ? 1 : item.quantity();
+		if (quantity < 1) throw badInput("개수를 확인해 주세요");
 		// 제품을 물었는데 모른다고 한 그래픽카드는 칩셋만 아는 부품이다
 		boolean isProductUnknown = kind == Kind.GPU && item.partId() != null && item.unknown();
 		boolean isUnknown = item.unknown() && !isProductUnknown;

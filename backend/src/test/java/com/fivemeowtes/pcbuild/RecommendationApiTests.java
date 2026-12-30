@@ -455,6 +455,14 @@ class RecommendationApiTests {
 		assertError(upgrade(null, ownedItems), 400, "BAD_INPUT");
 	}
 
+	@ParameterizedTest
+	@ValueSource(ints = { 0, -1 })
+	void 가진_부품의_개수가_1보다_적으면_BAD_INPUT이다(int quantity) {
+		옛_PC를_목록에_넣는다(40, 100);
+		String storage = ", {\"kind\": \"STORAGE\", \"customName\": \"내 SSD\", \"customSpec\": {\"capacityGb\": 500}, \"quantity\": %d}".formatted(quantity);
+		assertError(upgrade(null, MY_PC + UNKNOWN_PSU_AND_CASE + storage), 400, "BAD_INPUT");
+	}
+
 	@Test
 	void 업그레이드_예산이_0원이면_BAD_INPUT이다() {
 		옛_PC를_목록에_넣는다(40, 100);

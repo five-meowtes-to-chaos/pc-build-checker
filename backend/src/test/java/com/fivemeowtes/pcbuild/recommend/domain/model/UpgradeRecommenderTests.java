@@ -19,7 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.fivemeowtes.pcbuild.check.Spec;
+import com.fivemeowtes.pcbuild.check.application.service.CheckService;
+import com.fivemeowtes.pcbuild.check.domain.model.Spec;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Recommendation.Side;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Upgrade.Alternative;
@@ -86,7 +87,7 @@ class UpgradeRecommenderTests {
 
 	UpgradeResult recommend(GameGoal goal, Integer budget) {
 		OwnedPc pc = OwnedPc.of(owned);
-		return new UpgradeRecommender(shop, pc, frames, new CompatAdapter().prepareUpgrade(shop, pc.items())).recommend(goal, budget);
+		return new UpgradeRecommender(shop, pc, frames, new CompatAdapter(new CheckService()).prepareUpgrade(shop, pc.items())).recommend(goal, budget);
 	}
 
 	static List<Option> options(UpgradeResult result, Brand brand) {

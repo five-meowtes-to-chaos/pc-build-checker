@@ -1,4 +1,4 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -6,6 +6,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /** 걸린 검사마다 부품 하나만 바꾸거나 SSD를 하나 더해 풀 수 있는 후보를 찾는다. */
 public final class FixFinder {

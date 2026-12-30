@@ -1,10 +1,12 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 class BuildRulesTests {
 

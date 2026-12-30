@@ -1,6 +1,8 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
 import java.util.List;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /**
  * 검사 하나의 결과. 통과한 검사도 근거 숫자와 함께 남긴다.

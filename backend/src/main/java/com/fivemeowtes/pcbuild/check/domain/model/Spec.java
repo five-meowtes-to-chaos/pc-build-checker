@@ -1,4 +1,6 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /**
  * 판정에 쓰는 부품 값. 칸 이름과 뜻은 V1__init.sql과 같다.

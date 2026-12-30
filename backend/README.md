@@ -25,7 +25,7 @@ http://localhost:8080/actuator/health 에서 `"status":"UP"`이 나오면 서버
 
 ## 폴더 구조
 
-수업에서 배운 대로 컨텍스트(업무 영역)마다 네 계층으로 나눕니다. 지금은 부품·가격(`parts`), 견적(`builds`), 가진 부품 읽기(`owned`)가 이 모양이고, `check`는 아직 옮기지 않았습니다.
+수업에서 배운 대로 컨텍스트(업무 영역)마다 네 계층으로 나눕니다. 부품·가격은 `parts`, 견적은 `builds`, 간섭 확인은 `check`, 추천은 `recommend`, 가진 부품 읽기는 `owned`, AI 정확도는 `accuracy`입니다. 필요 없는 계층은 만들지 않습니다. 예를 들어 `check`는 규칙만 있어서 `presentation`과 `infrastructure`가 없습니다.
 
 | 폴더 | 하는 일 | 알아도 되는 것 |
 | --- | --- | --- |

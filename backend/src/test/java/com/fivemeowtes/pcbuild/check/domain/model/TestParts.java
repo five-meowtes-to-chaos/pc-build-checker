@@ -1,4 +1,6 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /** 시험용 부품. 칸이 늘어나면 이 파일만 고친다. */
 final class TestParts {

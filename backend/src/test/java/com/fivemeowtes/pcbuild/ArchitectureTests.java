@@ -23,10 +23,7 @@ class ArchitectureTests {
 
 	static final String ROOT = "com.fivemeowtes.pcbuild.";
 
-	static final List<String> CONTEXTS = List.of("parts", "builds", "recommend", "owned", "accuracy");
-
-	/** 아직 계층으로 나누지 않은 곳. 옮기면 CONTEXTS로 보낸다. */
-	static final Set<String> NOT_YET = Set.of("check");
+	static final List<String> CONTEXTS = List.of("parts", "builds", "check", "recommend", "owned", "accuracy");
 
 	static final JavaClasses CLASSES = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests())
 		.importPackages("com.fivemeowtes.pcbuild");
@@ -83,7 +80,6 @@ class ArchitectureTests {
 	@Test
 	void 새_폴더를_만들면_검사_대상에_넣어야_한다() {
 		Set<String> known = new HashSet<>(CONTEXTS);
-		known.addAll(NOT_YET);
 		known.add("common");
 		assertThat(CLASSES.stream().map(type -> type.getPackageName() + ".").filter(name -> !name.equals(ROOT))
 			.map(name -> name.substring(ROOT.length()).split("\\.")[0])).isSubsetOf(known);

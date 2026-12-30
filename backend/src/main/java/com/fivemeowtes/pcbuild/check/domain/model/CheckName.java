@@ -1,4 +1,4 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
 /** API 초안 3-5 검사 이름 표 */
 public enum CheckName {

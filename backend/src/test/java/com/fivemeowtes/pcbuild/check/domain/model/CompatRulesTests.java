@@ -1,6 +1,6 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
-import static com.fivemeowtes.pcbuild.check.TestParts.*;
+import static com.fivemeowtes.pcbuild.check.domain.model.TestParts.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -8,6 +8,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /** 기준값은 01-problem.md 5-1에서 손으로 계산했다. T 번호는 팀 판정 시험표의 줄 번호다. */
 class CompatRulesTests {

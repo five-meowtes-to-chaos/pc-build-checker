@@ -1,4 +1,4 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
 import java.util.Comparator;
 import java.util.List;

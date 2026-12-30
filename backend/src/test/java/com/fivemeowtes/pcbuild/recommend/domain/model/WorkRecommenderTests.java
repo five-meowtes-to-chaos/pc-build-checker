@@ -13,7 +13,8 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
-import com.fivemeowtes.pcbuild.check.Spec;
+import com.fivemeowtes.pcbuild.check.application.service.CheckService;
+import com.fivemeowtes.pcbuild.check.domain.model.Spec;
 import com.fivemeowtes.pcbuild.common.domain.Kind;
 import com.fivemeowtes.pcbuild.recommend.domain.model.Recommendation.Side;
 import com.fivemeowtes.pcbuild.recommend.infrastructure.adapter.CompatAdapter;
@@ -49,7 +50,7 @@ class WorkRecommenderTests {
 	}
 
 	static Recommendation recommend(List<Item> shop, WorkGoal goal, int budget) {
-		return new WorkRecommender(shop, new CompatAdapter().prepare(goal.purpose(), shop)).recommend(goal, budget);
+		return new WorkRecommender(shop, new CompatAdapter(new CheckService()).prepare(goal.purpose(), shop)).recommend(goal, budget);
 	}
 
 	static Option enough(WorkGoal goal, Brand brand) {

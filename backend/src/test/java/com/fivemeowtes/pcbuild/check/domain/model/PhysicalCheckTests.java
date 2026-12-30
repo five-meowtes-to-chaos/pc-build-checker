@@ -1,7 +1,7 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
-import static com.fivemeowtes.pcbuild.check.TestParts.owned;
-import static com.fivemeowtes.pcbuild.check.TestParts.part;
+import static com.fivemeowtes.pcbuild.check.domain.model.TestParts.owned;
+import static com.fivemeowtes.pcbuild.check.domain.model.TestParts.part;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /** 기준값은 01-problem.md 5-1과 API 초안 v0.3 3-5 예시에서 손으로 계산했다 (이슈 #31 완료 조건). */
 class PhysicalCheckTests {

@@ -1,9 +1,11 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /**
  * 판정할 견적. 아직 고르지 않은 부품은 parts에 없다. SSD만 여러 개일 수 있고, 같은 것 두 개면 두 번 넣는다.

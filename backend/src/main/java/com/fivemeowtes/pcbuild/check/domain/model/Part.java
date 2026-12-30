@@ -1,4 +1,6 @@
-package com.fivemeowtes.pcbuild.check;
+package com.fivemeowtes.pcbuild.check.domain.model;
+
+import com.fivemeowtes.pcbuild.common.domain.Kind;
 
 /**
  * 견적에 들어간 부품 하나.

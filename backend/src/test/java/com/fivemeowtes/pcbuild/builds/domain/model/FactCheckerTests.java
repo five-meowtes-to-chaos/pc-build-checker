@@ -90,6 +90,27 @@ class FactCheckerTests {
 		assertEquals(List.of(), FactChecker.check("목표를 충분히 넘어요.", met));
 	}
 
+	/** 12/31 예행연습에서 맞는 설명이 "불가" 때문에 숨겨졌다 */
+	@Test
+	void 성능이_모자란다는_말은_간섭_판정과_견주지_않는다() {
+		assertEquals(List.of(), types("10비트 영상 재생이 불가능하고 필요한 조건에 맞지 않아요. 부품 간섭 판정은 통과예요."));
+		assertEquals(List.of(Type.VERDICT), types("영상 재생은 되지만 간섭 판정은 불가예요."));
+		assertEquals(List.of(Type.VERDICT), types("그래픽카드가 케이스에 맞지 않아요."));
+	}
+
+	@Test
+	void 목표를_위해_골랐다는_말은_채웠다는_말이_아니다() {
+		ExplanationFacts lacking = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), Map.of("level", "가능"));
+		assertEquals(List.of(), FactChecker.check("목표를 충족하기에는 부족해요. 목표를 달성하기 위해 골랐어요.", lacking));
+	}
+
+	@Test
+	void 총액을_예산이라고_하면_틀린_가격이다() {
+		assertEquals(List.of(Type.MONEY), types("286만 원의 예산에 맞추었어요."));
+		assertEquals(List.of(Type.MONEY), types("예산은 286만 원으로 잡았어요."));
+		assertEquals(List.of(), types("예산 300만 원 안에서 286만 원으로 맞췄어요. 총 286만 원으로 예산 안이에요."));
+	}
+
 	@Test
 	void 깨진_말과_새어_나온_지시문은_다시_쓴다() {
 		assertEquals(List.of(new Mismatch(Type.TEXT, "견 이에요")), FactChecker.check("RTX 5070으로 구성된 견 이에요.", FACTS));

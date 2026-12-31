@@ -75,7 +75,20 @@ public final class FactChecker {
 	private static final Pattern GOAL_MET = Pattern.compile("목표(?:치)?를 (?:\\S+ )?(?:넘|충족|채[우워]|달성)");
 
 	/** 같은 문장에 있으면 맞는 말이다. "목표를 넘지 못해요"나 "옵션을 낮추면 목표를 달성할 수 있어요" */
-	private static final Pattern GOAL_NOT_MET = Pattern.compile("못|않|수 없|어려|어렵|낮추|업스케일링|켜");
+	private static final Pattern GOAL_NOT_MET = Pattern
+		.compile("못|않|수 없|어려|어렵|낮추|업스케일링|켜|기에|기엔|기 위|도록|려고|려면");
+
+	/** 간섭이 아니라 성능 이야기를 하는 마디. "영상 재생이 불가해요"는 간섭 판정과 상관없다 (12/31 예행연습 T076) */
+	private static final Pattern PERFORMANCE = Pattern.compile("재생|성능|목표|조건|요구|작업|메모리|용량|프레임");
+
+	private static final Pattern FIT = Pattern.compile("간섭|조립|장착|호환|판정");
+
+	/** 문장과 "~고", "~며", "~지만"으로 이은 마디 */
+	private static final Pattern CLAUSE = Pattern.compile("[.!?,]|(?<=고|며|지만) ");
+
+	/** "276만 원의 예산", "예산은 276만 원" */
+	private static final Pattern BUDGET = Pattern
+		.compile("예산(?:은|이|을)?\\s*(?:약\\s*)?(\\d[\\d,]*)\\s*만\\s*원|(\\d[\\d,]*)\\s*만\\s*원(?:대)?(?:의)?\\s예산(?! 안)");
 
 	private static final Set<String> SHORT_LEVELS = Set.of("가능", "버거움");
 
@@ -98,6 +111,7 @@ public final class FactChecker {
 		String rest = checkModels(body, facts, found);
 		rest = checkMoney(rest, facts, found);
 		checkNumbers(rest, facts, found);
+		checkBudget(body, facts, found);
 		checkVerdict(body, facts, found);
 		checkLevel(body, facts, found);
 		checkText(body, found);
@@ -180,9 +194,26 @@ public final class FactChecker {
 		if (facts.verdict() == null) {
 			return;
 		}
+		// 불가인 견적에 "문제없어요"라고 하면 무엇을 두고 한 말이든 잘못 읽힐 수 있어 글 전체를 본다
+		List<String> clauses = "FAIL".equals(facts.verdict()) ? List.of(body)
+				: CLAUSE.splitAsStream(body).filter(clause -> !PERFORMANCE.matcher(clause).find() || FIT.matcher(clause).find()).toList();
 		for (String word : CONTRADICTIONS.getOrDefault(facts.verdict(), List.of())) {
-			if (body.contains(word)) {
+			if (clauses.stream().anyMatch(clause -> clause.contains(word))) {
 				found.add(new Mismatch(Type.VERDICT, word));
+			}
+		}
+	}
+
+	/** 총액을 예산이라고 쓰면 숫자는 견적에 있어도 틀린 말이다 */
+	private static void checkBudget(String body, ExplanationFacts facts, List<Mismatch> found) {
+		if (facts.budget() == null) {
+			return;
+		}
+		Matcher matcher = BUDGET.matcher(body);
+		while (matcher.find()) {
+			double man = parse(matcher.group(1) != null ? matcher.group(1) : matcher.group(2));
+			if (!matches(Math.round(man * 10_000), 10_000, Set.of(facts.budget()))) {
+				found.add(new Mismatch(Type.MONEY, matcher.group()));
 			}
 		}
 	}

@@ -1,14 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { PRESETS } from '../demos.js'
 import { Demo, loadDecks, openDeck, saveDecks } from '../decks.jsx'
 import { PageHead } from '../Demo.jsx'
-import { request } from '../request.js'
-
-const PRESETS = [
-  ['k7Qm2XwP9a', '모두 맞는 조합', (code) => `/builds/${code}/check`],
-  ['n7Hw2CvT9q', '그래픽카드가 안 맞는 조합', (code) => `/builds/${code}/check`],
-  ['f3Xb7KtP5z', '부품을 덜 고른 조합', (code) => `/pick?build=${code}`],
-]
 
 export default function Me() {
   const navigate = useNavigate()
@@ -16,9 +10,9 @@ export default function Me() {
   const [failure, setFailure] = useState('')
   const code = sessionStorage.getItem('build')
 
-  async function open(sample, urlOf) {
+  async function open(preset) {
     try {
-      navigate(urlOf(await openDeck({ build: await request(`/demos/${sample}`) })))
+      navigate(preset.urlOf(await openDeck(preset)))
     } catch (error) {
       console.error(error)
       setFailure('시연 조합을 열지 못했어요. 잠시 뒤에 다시 눌러 주세요')
@@ -37,7 +31,7 @@ export default function Me() {
         <section className="d-card">
           <h2>시연 조합 바로 열기</h2>
           <p className="build-sub">발표 때 안 맞는 상황을 바로 보여 줄 수 있어요. 지금 내 견적이 이 조합으로 바뀌어요</p>
-          <div className="d-actions">{PRESETS.map(([sample, name, urlOf]) => <button key={sample} type="button" className="button" onClick={() => open(sample, urlOf)}>{name}</button>)}</div>
+          <div className="d-actions">{PRESETS.map((preset) => <button key={preset.code} type="button" className="button" onClick={() => open(preset)}>{preset.name}</button>)}</div>
           {failure && <p role="alert">{failure}</p>}
         </section>
         <section className="d-card">

@@ -2,14 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Demo, loadDecks, openDeck, saveDecks, TAGS } from '../decks.jsx'
 import { PageHead, Thumb } from '../Demo.jsx'
+import { TEAM_DECKS } from '../demos.js'
 import { Pill, won } from '../parts.jsx'
 import { request } from '../request.js'
-
-const SEEDS = [
-  ['k7Qm2XwP9a', 'QHD 게임용', '게임용'],
-  ['c8Rj4DyS6n', '가벼운 게임용', '게임용'],
-  ['t5Lk9QxB4m', '4K 영상 편집 작업용', '작업용'],
-]
 
 export default function Decks() {
   const navigate = useNavigate()
@@ -19,7 +14,11 @@ export default function Decks() {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    Promise.all(SEEDS.map(async ([id, name, tag]) => ({ id, name, tag, build: await request(`/demos/${id}`) }))).then(setSeeds, console.error)
+    // 하나가 안 열려도 나머지는 보인다
+    Promise.allSettled(TEAM_DECKS.map(async (deck) => ({ ...deck, id: deck.code, build: await request(`/builds/${deck.code}`) }))).then((results) => {
+      results.filter(({ status }) => status === 'rejected').forEach(({ reason }) => console.error(reason))
+      setSeeds(results.filter(({ status }) => status === 'fulfilled').map(({ value }) => value))
+    })
   }, [])
 
   const run = (work) => work().catch((error) => {
@@ -27,8 +26,7 @@ export default function Decks() {
     setMessage('덱을 열지 못했어요. 잠시 뒤에 다시 눌러 주세요')
   })
   const share = async (deck) => {
-    const code = await openDeck({ ...deck, isMine: false })
-    const url = `${location.origin}/share/${(await request(`/builds/${code}/share`, { method: 'POST' })).code}`
+    const url = `${location.origin}/share/${deck.code}`
     setMessage(await navigator.clipboard.writeText(url).then(() => '덱 링크를 복사했어요', () => `이 링크를 복사해 주세요: ${url}`))
   }
   const remove = (deck) => {
@@ -49,7 +47,11 @@ export default function Decks() {
           <p>{nameOf('GPU')}<br />{nameOf('CPU')}</p>
           <p className="d-between"><b>{won(deck.build.total)}</b>{deck.build.verdict && <Pill verdict={deck.build.verdict} />}</p>
           <div className="d-actions">
-            <button type="button" className="button button-primary" onClick={() => run(async () => navigate(`/pick?build=${await openDeck({ ...deck, isMine })}`))}>조립 화면에서 열기</button>
+            {isMine ? (
+              <button type="button" className="button button-primary" onClick={() => run(async () => navigate(`/pick?build=${await openDeck({ ...deck, isMine })}`))}>조립 화면에서 열기</button>
+            ) : (
+              <Link className="button button-primary" to={`/share/${deck.code}`}>덱 보기</Link>
+            )}
             <button type="button" className="button" onClick={() => run(() => share(deck))}>링크 복사</button>
             {isMine && <button type="button" className="button" onClick={() => remove(deck)}>삭제</button>}
           </div>
@@ -61,7 +63,7 @@ export default function Decks() {
   const code = sessionStorage.getItem('build')
   return (
     <main>
-      <PageHead title={<>내 덱 <Demo /></>} sub="덱은 이름을 붙여 저장한 부품 조합이에요. 이 브라우저에만 저장돼요.">
+      <PageHead title={<>내 덱 <Demo /></>} sub="덱은 이름을 붙여 저장한 부품 조합이에요. 목록은 이 브라우저에만 저장돼요.">
         <Link className="button button-primary" to={code ? `/builds/${code}` : '/quote'}>{code ? '내 견적에서 덱 저장하기' : '추천 받고 덱 만들기'}</Link>
       </PageHead>
       <div className="d-chips" role="group" aria-label="덱 종류">

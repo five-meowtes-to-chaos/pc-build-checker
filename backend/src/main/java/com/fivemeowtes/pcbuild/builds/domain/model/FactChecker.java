@@ -22,7 +22,7 @@ public final class FactChecker {
 	/** 견적에 없는 부품 이름, 틀린 가격, 판정과 반대되는 문장은 치명 오류로 따로 센다 (01 5-2 ④) */
 	public enum Type {
 
-		EMPTY(false), TOO_LONG(false), PART(true), MONEY(true), NUMBER(false), VERDICT(true), TEXT(false);
+		EMPTY(false), TOO_LONG(false), PART(true), MONEY(true), NUMBER(false), VERDICT(true), LEVEL(true), TEXT(false);
 
 		private final boolean fatal;
 
@@ -71,6 +71,12 @@ public final class FactChecker {
 			"WARN", List.of("불가", "들어가지 않", "안 들어가"),
 			"FAIL", List.of("문제없", "문제 없", "잘 맞", "모두 맞", "간섭 없", "간섭이 없", "모두 통과", "통과했"));
 
+	/** 예상 성능이 목표에 모자란데 목표를 채웠다고 하는 말. "목표를 넘지 못해요"는 맞는 말이라 넘긴다 */
+	private static final Pattern GOAL_MET = Pattern
+		.compile("목표(?:치)?를 (?:\\S+ )?(?:넘(?!지|기)|충족(?!하지|하기)|채[우워](?!지|기)|달성(?!하지|하기))");
+
+	private static final Set<String> SHORT_LEVELS = Set.of("가능", "버거움");
+
 	/** 해상도 이름에 딸린 숫자 */
 	private static final Map<String, List<Double>> RESOLUTIONS = Map.of("FHD", List.of(1080.0, 1920.0), "QHD",
 			List.of(1440.0, 2560.0), "UHD", List.of(2160.0, 3840.0, 4.0), "4K", List.of(2160.0, 3840.0, 4.0));
@@ -91,6 +97,7 @@ public final class FactChecker {
 		rest = checkMoney(rest, facts, found);
 		checkNumbers(rest, facts, found);
 		checkVerdict(body, facts, found);
+		checkLevel(body, facts, found);
 		checkText(body, found);
 		return found;
 	}
@@ -175,6 +182,14 @@ public final class FactChecker {
 			if (body.contains(word)) {
 				found.add(new Mismatch(Type.VERDICT, word));
 			}
+		}
+	}
+
+	private static void checkLevel(String body, ExplanationFacts facts, List<Mismatch> found) {
+		Object level = facts.performance() == null ? null : facts.performance().get("level");
+		Matcher matcher = GOAL_MET.matcher(body);
+		if (level != null && SHORT_LEVELS.contains(level) && matcher.find()) {
+			found.add(new Mismatch(Type.LEVEL, matcher.group()));
 		}
 	}
 

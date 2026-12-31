@@ -90,6 +90,22 @@ class FactCheckerTests {
 		assertEquals(List.of(), FactChecker.check("목표를 충분히 넘어요.", met));
 	}
 
+	/** #109 리뷰에서 석민 님이 찾은 문장 */
+	@Test
+	void 목표_프레임을_넘는다고_하거나_업스케일링_없이_넘는다고_해도_걸린다() {
+		for (String level : List.of("가능", "버거움")) {
+			ExplanationFacts lacking = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), Map.of("level", level));
+			for (String wrong : List.of("목표 60프레임을 넘어요.", "목표인 60프레임을 충분히 넘어요.", "목표 프레임을 달성해요.", "목표를 여유 있게 넘어요.", "업스케일링 없이도 목표를 넘어요.",
+					"업스케일링을 켜지 않아도 목표를 넘어요.", "옵션을 낮추지 않아도 목표를 넘어요.", "목표를 넘고 램도 모자라지 않아요.")) {
+				assertEquals(List.of(Type.LEVEL), FactChecker.check(wrong, lacking).stream().map(Mismatch::type).toList(), wrong);
+			}
+			for (String right : List.of("목표 60프레임을 넘지 못해요.", "목표 60프레임은 못 넘어요.", "목표 60프레임에 모자라요.",
+					"업스케일링을 켜면 목표 60프레임을 넘을 수 있어요.", "목표에 모자라지만 램은 조건을 충족해요.")) {
+				assertEquals(List.of(), FactChecker.check(right, lacking), right);
+			}
+		}
+	}
+
 	/** 12/31 예행연습에서 맞는 설명이 "불가" 때문에 숨겨졌다 */
 	@Test
 	void 성능이_모자란다는_말은_간섭_판정과_견주지_않는다() {
@@ -109,6 +125,19 @@ class FactCheckerTests {
 		assertEquals(List.of(Type.MONEY), types("286만 원의 예산에 맞추었어요."));
 		assertEquals(List.of(Type.MONEY), types("예산은 286만 원으로 잡았어요."));
 		assertEquals(List.of(), types("예산 300만 원 안에서 286만 원으로 맞췄어요. 총 286만 원으로 예산 안이에요."));
+	}
+
+	/** #109 리뷰에서 석민 님이 찾은 문장 */
+	@Test
+	void 예산이_남거나_넘은_금액은_맞는_가격이다() {
+		assertEquals(List.of(), types("예산이 13만 원 남았어요."));
+		assertEquals(List.of(), types("예산은 약 13만 원 정도 남아요."));
+		assertEquals(List.of(Type.MONEY), types("예산을 13만 원 넘었어요."));
+		assertEquals(List.of(Type.MONEY), types("예산은 13만 원이에요."));
+		assertEquals(List.of(Type.MONEY), types("예산이 286만 원 남았어요."));
+		ExplanationFacts over = new ExplanationFacts(GAME, 2800000, 2862730, ITEMS, "PASS", List.of(), null);
+		assertEquals(List.of(), FactChecker.check("예산을 6만 원 넘었어요. 예산보다 6만 원 초과했어요.", over));
+		assertEquals(List.of(Type.MONEY), FactChecker.check("예산이 6만 원 남았어요.", over).stream().map(Mismatch::type).toList());
 	}
 
 	@Test

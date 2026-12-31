@@ -22,7 +22,7 @@ public final class FactChecker {
 	/** 견적에 없는 부품 이름, 틀린 가격, 판정과 반대되는 문장은 치명 오류로 따로 센다 (01 5-2 ④) */
 	public enum Type {
 
-		EMPTY(false), TOO_LONG(false), PART(true), MONEY(true), NUMBER(false), VERDICT(true);
+		EMPTY(false), TOO_LONG(false), PART(true), MONEY(true), NUMBER(false), VERDICT(true), TEXT(false);
 
 		private final boolean fatal;
 
@@ -58,6 +58,13 @@ public final class FactChecker {
 
 	private static final Pattern NUMBER = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?");
 
+	/** "이백일만 팔천 원"처럼 글자로 쓴 숫자. 견적과 대조할 수 없어 틀린 것으로 본다. "추천 원하는"의 "천 원"은 앞 글자를 보고 넘긴다 */
+	private static final Pattern HANGUL_NUMBER = Pattern
+		.compile("(?<![가-힣])[수몇일이삼사오육칠팔구]*[십백천][일이삼사오육칠팔구십백천]*\\s*(?:만|원|기가|GB|프레임|와트|W|밀리|mm)");
+
+	/** 깨진 말과 새어 나온 지시문 (12/31 예행연습 100개에서 나온 것) */
+	private static final List<String> BROKEN = List.of("견 이에요", "만 원 아래를 버");
+
 	/** 판정과 반대되는 말 `[제안]`. 통과인데 "안 맞아요", 불가인데 "문제없어요" 같은 것 */
 	private static final Map<String, List<String>> CONTRADICTIONS = Map.of(
 			"PASS", List.of("불가", "안 맞", "맞지 않", "들어가지 않", "안 들어가", "간섭이 있"),
@@ -84,6 +91,7 @@ public final class FactChecker {
 		rest = checkMoney(rest, facts, found);
 		checkNumbers(rest, facts, found);
 		checkVerdict(body, facts, found);
+		checkText(body, found);
 		return found;
 	}
 
@@ -168,6 +176,14 @@ public final class FactChecker {
 				found.add(new Mismatch(Type.VERDICT, word));
 			}
 		}
+	}
+
+	private static void checkText(String body, List<Mismatch> found) {
+		Matcher matcher = HANGUL_NUMBER.matcher(body);
+		while (matcher.find()) {
+			found.add(new Mismatch(Type.NUMBER, matcher.group()));
+		}
+		BROKEN.stream().filter(body::contains).forEach(text -> found.add(new Mismatch(Type.TEXT, text)));
 	}
 
 	/** 견적의 가격. 합계, 예산, 예산과의 차이, 고칠 부품의 가격 차이도 쓸 수 있다 */

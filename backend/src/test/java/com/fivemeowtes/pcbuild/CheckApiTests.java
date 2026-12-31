@@ -106,7 +106,8 @@ class CheckApiTests {
 		// 품절인 11번은 권하지 않는다
 		assertThat(read(result, "$.issues[0].fixes[*].partId")).isEqualTo(List.of(9, 8));
 		assertThat(read(result, "$.issues[0].fixes[*].priceDiff")).isEqualTo(List.of(-50_000, 30_000));
-		assertThat(read(result, "$.dimensions.GPU")).isEqualTo(Map.of("lengthMm", 338.0, "thickMm", 50.0, "heightMm", 130.0));
+		assertThat(readMap(result, "$.dimensions.GPU")).containsEntry("lengthMm", 338.0).containsEntry("thickMm", 50.0)
+			.containsEntry("heightMm", 130.0);
 		assertThat(readMap(result, "$.dimensions.COOLER")).containsEntry("type", "AIR").containsEntry("heightMm", 154.5);
 		assertThat(read(result, "$.dimensions.RAM.sticks")).isEqualTo(2);
 
@@ -160,6 +161,48 @@ class CheckApiTests {
 		MvcTestResult result = check(code);
 		assertThat(read(result, "$.stopAt")).isNull();
 		assertThat((List<String>) read(result, "$.issues[*].check")).contains("GPU_ASSUMED").doesNotContain("GPU_LENGTH");
+	}
+
+	@Test
+	void 케이스의_모양과_앞면과_색을_3D로_보낸다() {
+		jdbc.update("UPDATE case_spec SET shape = 'DUAL', front_type = 'GLASS', color = '화이트' WHERE part_id = 8");
+		String code = buildWith(9);
+		assertThat(read(check(code), "$.dimensions.CASE.shape")).isEqualTo("TOWER");
+		put(code, "CASE", "{\"partId\": 8}");
+		MvcTestResult result = check(code);
+		assertThat(read(result, "$.dimensions.CASE.shape")).isEqualTo("DUAL");
+		assertThat(read(result, "$.dimensions.CASE.frontType")).isEqualTo("GLASS");
+		assertThat(read(result, "$.dimensions.CASE.color")).isEqualTo("화이트");
+	}
+
+	@Test
+	void 쿨러의_모양과_열_수와_색을_3D로_보낸다() {
+		jdbc.update("UPDATE cooler_spec SET shape = 'DUAL', color = '화이트' WHERE part_id = 6");
+		String code = buildWith(9);
+		MvcTestResult air = check(code);
+		assertThat(read(air, "$.dimensions.COOLER.shape")).isEqualTo("DUAL");
+		assertThat(read(air, "$.dimensions.COOLER.color")).isEqualTo("화이트");
+		put(code, "COOLER", "{\"partId\": 13}");
+		assertThat(read(check(code), "$.dimensions.COOLER.radFans")).isEqualTo(2);
+	}
+
+	@Test
+	void 보드와_램의_모양과_색을_3D로_보낸다() {
+		jdbc.update("UPDATE board_spec SET shape = 'COVERED', color = '화이트'");
+		jdbc.update("UPDATE ram_spec SET shape = 'RGB', color = '화이트'");
+		MvcTestResult result = check(buildWith(9));
+		assertThat(read(result, "$.dimensions.BOARD.shape")).isEqualTo("COVERED");
+		assertThat(read(result, "$.dimensions.BOARD.color")).isEqualTo("화이트");
+		assertThat(read(result, "$.dimensions.RAM.shape")).isEqualTo("RGB");
+		assertThat(read(result, "$.dimensions.RAM.color")).isEqualTo("화이트");
+	}
+
+	@Test
+	void 그래픽카드의_모양과_색을_3D로_보낸다() {
+		jdbc.update("UPDATE gpu_spec SET shape = 'AERO', color = '화이트'");
+		MvcTestResult result = check(buildWith(9));
+		assertThat(read(result, "$.dimensions.GPU.shape")).isEqualTo("AERO");
+		assertThat(read(result, "$.dimensions.GPU.color")).isEqualTo("화이트");
 	}
 
 	@Test

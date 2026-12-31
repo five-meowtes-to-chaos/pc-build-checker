@@ -42,12 +42,13 @@ class BuildCommandService implements BuildCommandUseCase {
 
 	/** 3D로 보내는 치수 (API 초안 3-5) */
 	private static final Map<Kind, List<String>> DIMENSIONS = Map.of(
-			Kind.GPU, List.of("lengthMm", "thickMm", "heightMm"),
-			Kind.CASE, List.of("widthMm", "heightMm", "depthMm", "gpuMaxMm", "coolerMaxMm", "psuMaxMm"),
-			Kind.COOLER, List.of("widthMm", "depthMm", "heightMm"),
-			Kind.RAM, List.of("heightMm"),
+			Kind.GPU, List.of("lengthMm", "thickMm", "heightMm", "shape", "color"),
+			Kind.CASE, List.of("widthMm", "heightMm", "depthMm", "gpuMaxMm", "coolerMaxMm", "psuMaxMm", "shape", "frontType",
+					"color"),
+			Kind.COOLER, List.of("widthMm", "depthMm", "heightMm", "radFans", "shape", "color"),
+			Kind.RAM, List.of("heightMm", "shape", "color"),
 			Kind.PSU, List.of("lengthMm"),
-			Kind.BOARD, List.of("formFactor", "ramSlots"));
+			Kind.BOARD, List.of("formFactor", "ramSlots", "shape", "color"));
 
 	private final SecureRandom random = new SecureRandom();
 

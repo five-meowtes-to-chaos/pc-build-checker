@@ -30,9 +30,13 @@ const FITBOX_PX = 352 // Check.css의 판정 상자 폭 + 양옆 16px
 // 모양을 만든 사람 (CC BY 4.0은 출처를 적어야 쓸 수 있다)
 const CREDITS = [
   ['케이스', 'SzaBa', 'https://sketchfab.com/3d-models/corsair-4000d-pc-case-bc15e007d6634579bc0e8ffdf238e665'],
+  ['두 칸 케이스', 'Maayan080', 'https://sketchfab.com/3d-models/thermalright-a70-vision-black-pc-case-bea57f3622f544c197ad487b0d109030'],
   ['메인보드', 'Igor.Jop', 'https://sketchfab.com/3d-models/x570-prime-motherboard-hq-pbr-25b3659935774b1e9d73d8954be065d8'],
+  ['덮개가 큰 메인보드', 'Maayan080', 'https://sketchfab.com/3d-models/sapphire-pure-b850a-wifi-7-atx-motherboard-728756801088450dae3322e9ae2ab67c'],
   ['3팬 그래픽카드', 'M E U', 'https://sketchfab.com/3d-models/msi-geforce-rtx-3080-gaming-x-trio-now-free-e5356746dcec48f9868164bb9674ab9a'],
-  ['2팬 그래픽카드', 'DatSketch', 'https://sketchfab.com/3d-models/nvidia-geforce-rtx-3070-updated-29da4e10eb6c427cb72f3ebdf822f89e'],
+  ['2팬 그래픽카드', 'wanderer', 'https://sketchfab.com/3d-models/rtx-3060-ti-eagle-1586908000f24cf1b65454f8d3999504'],
+  ['회색 3팬 그래픽카드', 'Rafiq Redzuan', 'https://sketchfab.com/3d-models/gigabyte-rtx-4060-gaming-oc-678061e3fa9745af8e32c26437344e47'],
+  ['흰색 3팬 그래픽카드', 'DavidWorks', 'https://sketchfab.com/3d-models/gigabyte-aero-rtx-4090-dcb1a4a03f1d43c7946697d44baccf04'],
 ]
 
 const stepsOf = ({ dimensions }) => STEPS.filter(([step]) => step !== 'RADIATOR' || dimensions.COOLER?.type === 'LIQUID')
@@ -54,7 +58,7 @@ export function Credits() {
         ))}
       </ul>
       <p>
-        <a href="https://creativecommons.org/licenses/by/4.0/deed.ko">CC BY 4.0</a>. 크기를 맞추고 로고를 지웠어요
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.ko">CC BY 4.0</a>. 크기를 맞추고 로고를 지웠고, 일부는 겉면 그림을 새로 그렸어요
       </p>
     </details>
   )

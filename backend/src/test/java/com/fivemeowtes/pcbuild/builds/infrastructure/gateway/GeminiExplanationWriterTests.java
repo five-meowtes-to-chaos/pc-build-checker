@@ -29,6 +29,16 @@ class GeminiExplanationWriterTests {
 		}
 	}
 
+	/** 이유 없이 "주의"라고만 쓰면 램 추천인데도 부품이 부딪히는 것으로 읽힌다 (12/31 예행연습 T034, T048) */
+	@Test
+	void 주의나_불가이면_이유를_같이_쓰게_한다() {
+		String message = "이 그래픽카드에는 램 32GB를 추천해요. 지금 16GB";
+		ExplanationFacts.Issue issue = new ExplanationFacts.Issue("WARN", message, null, null, null, null, List.of());
+		String prompt = writer.prompt(new ExplanationFacts(null, null, 0, List.of(), "WARN", List.of(issue), null), List.of());
+		assertTrue(prompt.contains("이유 없이 판정만 쓰지 마"));
+		assertTrue(prompt.contains(message));
+	}
+
 	@Test
 	void 조건은_화면에서_고르는_말로_보낸다() {
 		Map<String, Object> conditions = Map.of("purpose", "LOCAL_AI", "localAi", Map.of("runsLocally", true, "task", "ADVANCED"));

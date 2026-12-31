@@ -76,6 +76,17 @@ class FactCheckerTests {
 		assertEquals(List.of(), types("추천 원하는 분께 맞고, 부품 사이 만듦새도 이만하면 충분해요. 천천히 골라도 돼요."));
 	}
 
+	/** 12/31 예행연습에서 "가능"인 견적을 "목표를 넘어요"라고 썼다 */
+	@Test
+	void 목표에_모자란데_채웠다고_하면_치명_오류다() {
+		ExplanationFacts lacking = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), Map.of("level", "가능"));
+		assertEquals(List.of(new Mismatch(Type.LEVEL, "목표를 넘")), FactChecker.check("예상 성능은 가능 수준으로 목표를 넘어요.", lacking));
+		assertEquals(List.of(new Mismatch(Type.LEVEL, "목표를 달성")), FactChecker.check("예상 성능 목표를 달성할 수 있어요.", lacking));
+		assertEquals(List.of(), FactChecker.check("목표에 모자라요. 목표를 넘지 못해요. 목표를 달성하기 어려워요.", lacking));
+		ExplanationFacts met = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), Map.of("level", "쾌적"));
+		assertEquals(List.of(), FactChecker.check("목표를 충분히 넘어요.", met));
+	}
+
 	@Test
 	void 깨진_말과_새어_나온_지시문은_다시_쓴다() {
 		assertEquals(List.of(new Mismatch(Type.TEXT, "견 이에요")), FactChecker.check("RTX 5070으로 구성된 견 이에요.", FACTS));

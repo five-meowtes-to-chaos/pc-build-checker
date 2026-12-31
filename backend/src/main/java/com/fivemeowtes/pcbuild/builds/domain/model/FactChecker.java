@@ -71,12 +71,16 @@ public final class FactChecker {
 			"WARN", List.of("불가", "들어가지 않", "안 들어가"),
 			"FAIL", List.of("문제없", "문제 없", "잘 맞", "모두 맞", "간섭 없", "간섭이 없", "모두 통과", "통과했"));
 
-	/** 예상 성능이 목표에 모자란데 목표를 채웠다고 하는 말 */
-	private static final Pattern GOAL_MET = Pattern.compile("목표(?:치)?를 (?:\\S+ )?(?:넘|충족|채[우워]|달성)");
+	/** 예상 성능이 목표에 모자란데 목표를 채웠다고 하는 말. "목표를 넘어요", "목표 60프레임을 넘어요" */
+	private static final Pattern GOAL_MET = Pattern
+		.compile("목표(?:치|인|로 한)?(?:\\s*\\d+\\s*프레임| 프레임| 성능)?(?:[을를은는도]) (?:여유 있게 |\\S+ )?(?:넘|충족|채[우워]|달성)");
 
-	/** 같은 문장에 있으면 맞는 말이다. "목표를 넘지 못해요"나 "옵션을 낮추면 목표를 달성할 수 있어요" */
-	private static final Pattern GOAL_NOT_MET = Pattern
-		.compile("못|않|수 없|어려|어렵|낮추|업스케일링|켜|기에|기엔|기 위|도록|려고|려면");
+	/** 채웠다는 말과 같은 마디에 있으면 맞는 말이다. "목표를 넘지 못해요", "목표를 달성하기 위해 골랐어요" */
+	private static final Pattern GOAL_NOT_MET = Pattern.compile("못|않|(?<!\\S)안 |수 없|어려|어렵|기에|기엔|기 위|는 데|도록|려고|려면");
+
+	/** 채웠다는 말 앞에 있으면 지금이 아니라 바꾼 뒤의 이야기다. "옵션을 낮추면". "업스케일링 없이도", "낮추지 않아도"는 지금 이야기다 */
+	private static final Pattern IF_CHANGED = Pattern
+		.compile("낮추(?!지)|낮춰|(?<!안 )켜(?!지)|업스케일링(?!\\S* ?(?:없|안 |켜지|쓰지|사용하지))");
 
 	/** 간섭이 아니라 성능 이야기를 하는 마디. "영상 재생이 불가해요"는 간섭 판정과 상관없다 (12/31 예행연습 T076) */
 	private static final Pattern PERFORMANCE = Pattern.compile("재생|성능|목표|조건|요구|작업|메모리|용량|프레임");
@@ -89,6 +93,11 @@ public final class FactChecker {
 	/** "276만 원의 예산", "예산은 276만 원" */
 	private static final Pattern BUDGET = Pattern
 		.compile("예산(?:은|이|을)?\\s*(?:약\\s*)?(\\d[\\d,]*)\\s*만\\s*원|(\\d[\\d,]*)\\s*만\\s*원(?:대)?(?:의)?\\s예산(?! 안)");
+
+	/** "예산이 13만 원 남았어요", "예산을 6만 원 넘었어요"처럼 예산과 총액의 차이를 말하는 뒷말 */
+	private static final Pattern LEFT = Pattern.compile("^\\S*\\s*(?:\\S+ )?(?:남|여유|아[끼꼈])");
+
+	private static final Pattern OVER = Pattern.compile("^\\S*\\s*(?:\\S+ )?(?:넘|초과)");
 
 	private static final Set<String> SHORT_LEVELS = Set.of("가능", "버거움");
 
@@ -212,10 +221,17 @@ public final class FactChecker {
 		Matcher matcher = BUDGET.matcher(body);
 		while (matcher.find()) {
 			double man = parse(matcher.group(1) != null ? matcher.group(1) : matcher.group(2));
-			if (!matches(Math.round(man * 10_000), 10_000, Set.of(facts.budget()))) {
+			long amount = Math.round(man * 10_000);
+			if (!matches(amount, 10_000, Set.of(facts.budget()))
+					&& !isBudgetGap(amount, body.substring(matcher.end()), facts.budget() - facts.total())) {
 				found.add(new Mismatch(Type.MONEY, matcher.group()));
 			}
 		}
+	}
+
+	/** @param left 예산에서 총액을 뺀 값. 남았으면 양수, 넘었으면 음수라 "남았다"와 "넘었다"를 바꿔 쓴 것도 걸린다 */
+	private static boolean isBudgetGap(long amount, String after, int left) {
+		return (left > 0 ? LEFT : OVER).matcher(after).find() && matches(amount, 10_000, Set.of(Math.abs(left)));
 	}
 
 	private static void checkLevel(String body, ExplanationFacts facts, List<Mismatch> found) {
@@ -225,8 +241,12 @@ public final class FactChecker {
 		}
 		for (String sentence : body.split("[.!?]")) {
 			Matcher matcher = GOAL_MET.matcher(sentence);
-			if (matcher.find() && !GOAL_NOT_MET.matcher(sentence).find()) {
-				found.add(new Mismatch(Type.LEVEL, matcher.group()));
+			while (matcher.find()) {
+				String claim = matcher.group() + CLAUSE.split(sentence.substring(matcher.end()), 2)[0];
+				String before = sentence.substring(0, matcher.start());
+				if (!GOAL_NOT_MET.matcher(claim).find() && !IF_CHANGED.matcher(before).find()) {
+					found.add(new Mismatch(Type.LEVEL, matcher.group()));
+				}
 			}
 		}
 	}

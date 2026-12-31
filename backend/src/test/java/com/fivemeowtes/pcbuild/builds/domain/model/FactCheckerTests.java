@@ -83,6 +83,9 @@ class FactCheckerTests {
 		assertEquals(List.of(new Mismatch(Type.LEVEL, "목표를 넘")), FactChecker.check("예상 성능은 가능 수준으로 목표를 넘어요.", lacking));
 		assertEquals(List.of(new Mismatch(Type.LEVEL, "목표를 달성")), FactChecker.check("예상 성능 목표를 달성할 수 있어요.", lacking));
 		assertEquals(List.of(), FactChecker.check("목표에 모자라요. 목표를 넘지 못해요. 목표를 달성하기 어려워요.", lacking));
+		assertEquals(List.of(), FactChecker.check("목표를 넘을 수 없어요. 목표를 달성할 수 없어요.", lacking));
+		assertEquals(List.of(), FactChecker.check("지금은 목표에 모자라요. 옵션을 낮추면 목표를 달성할 수 있어요.", lacking));
+		assertEquals(List.of(new Mismatch(Type.LEVEL, "목표를 넘")), FactChecker.check("옵션을 낮출 필요는 없어요. 목표를 넘었지만 VRAM이 모자라요.", lacking));
 		ExplanationFacts met = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), Map.of("level", "쾌적"));
 		assertEquals(List.of(), FactChecker.check("목표를 충분히 넘어요.", met));
 	}

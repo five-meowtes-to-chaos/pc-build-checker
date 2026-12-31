@@ -615,7 +615,8 @@ function assemble(models, size) {
   }
 
   if (COOLER.type === 'LIQUID') {
-    const radiatorMm = COOLER.radFans * 120
+    // 직접 적은 쿨러는 팬 수가 이상할 수 있다. 1~3개가 아니면 기본값으로 그린다
+    const radiatorMm = ([1, 2, 3].includes(COOLER.radFans) ? COOLER.radFans : DEFAULTS.COOLER.radFans) * 120
     parts.RADIATOR = radiator(radiatorMm)
     parts.RADIATOR.position.set(middle, at.top - 16, at.rear + 10 + radiatorMm / 2)
     parts.COOLER = pump()

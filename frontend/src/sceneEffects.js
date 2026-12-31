@@ -155,13 +155,17 @@ export function createEffects({ renderer, scene, camera, key }) {
   let before = 0
   let frames = 0
   let spent = 0
+  let wasLong = false
 
-  // 처음 몇 장은 준비 시간이라 빼고, 평균이 느리면 한 단계 낮춘다. 창이 가려져 쉰 시간은 세지 않는다
+  // 처음 몇 장은 준비 시간이라 빼고, 평균이 느리면 한 단계 낮춘다.
+  // 창이 가려져 쉰 시간은 세지 않는다. 0.5초를 넘는 간격이 이어지면 쉰 것이 아니라 느린 것이다
   function watch() {
     const now = performance.now()
     const took = now - before
     before = now
-    if (!level || took > 500) return
+    const isPause = took > 500 && !wasLong
+    wasLong = took > 500
+    if (!level || isPause) return
     // 부품이 움직이는 동안은 그림자를 매번 다시 그려서 원래 느리다
     if (renderer.shadowMap.needsUpdate) {
       frames = spent = 0

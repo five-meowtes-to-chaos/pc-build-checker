@@ -71,9 +71,11 @@ public final class FactChecker {
 			"WARN", List.of("불가", "들어가지 않", "안 들어가"),
 			"FAIL", List.of("문제없", "문제 없", "잘 맞", "모두 맞", "간섭 없", "간섭이 없", "모두 통과", "통과했"));
 
-	/** 예상 성능이 목표에 모자란데 목표를 채웠다고 하는 말. "목표를 넘지 못해요"는 맞는 말이라 넘긴다 */
-	private static final Pattern GOAL_MET = Pattern
-		.compile("목표(?:치)?를 (?:\\S+ )?(?:넘(?!지|기)|충족(?!하지|하기)|채[우워](?!지|기)|달성(?!하지|하기))");
+	/** 예상 성능이 목표에 모자란데 목표를 채웠다고 하는 말 */
+	private static final Pattern GOAL_MET = Pattern.compile("목표(?:치)?를 (?:\\S+ )?(?:넘|충족|채[우워]|달성)");
+
+	/** 같은 문장에 있으면 맞는 말이다. "목표를 넘지 못해요"나 "옵션을 낮추면 목표를 달성할 수 있어요" */
+	private static final Pattern GOAL_NOT_MET = Pattern.compile("못|않|수 없|어려|어렵|낮추|업스케일링|켜");
 
 	private static final Set<String> SHORT_LEVELS = Set.of("가능", "버거움");
 
@@ -187,9 +189,14 @@ public final class FactChecker {
 
 	private static void checkLevel(String body, ExplanationFacts facts, List<Mismatch> found) {
 		Object level = facts.performance() == null ? null : facts.performance().get("level");
-		Matcher matcher = GOAL_MET.matcher(body);
-		if (level != null && SHORT_LEVELS.contains(level) && matcher.find()) {
-			found.add(new Mismatch(Type.LEVEL, matcher.group()));
+		if (level == null || !SHORT_LEVELS.contains(level)) {
+			return;
+		}
+		for (String sentence : body.split("[.!?]")) {
+			Matcher matcher = GOAL_MET.matcher(sentence);
+			if (matcher.find() && !GOAL_NOT_MET.matcher(sentence).find()) {
+				found.add(new Mismatch(Type.LEVEL, matcher.group()));
+			}
 		}
 	}
 

@@ -125,11 +125,11 @@
       "unit": "건",
       "target": 0.0,
       "comparison": "AT_MOST",
-      "cases": 20,
+      "cases": 19,
       "caseUnit": "개",
       "measuredOn": null,
       "passed": null,
-      "note": "커뮤니티 견적 요청 글 20개의 조건으로 만든 우리 견적",
+      "note": "커뮤니티 견적 요청 글 20개 중 우리가 견적을 만든 19개. AI 서비스만 쓴다는 글 1개는 견적 대신 안내를 보여 줌",
       "details": []
     },
     {
@@ -137,13 +137,13 @@
       "name": "예산 안",
       "value": null,
       "unit": "개",
-      "target": 19.0,
+      "target": 18.0,
       "comparison": "AT_LEAST",
-      "cases": 19,
+      "cases": 18,
       "caseUnit": "개",
       "measuredOn": null,
       "passed": null,
-      "note": "예산이 적힌 글 19개. 같은 글의 판매처 견적은 10개가 예산 안",
+      "note": "예산이 적혔고 우리가 견적을 만든 글 18개. 같은 글의 판매처 견적은 9개가 예산 안",
       "details": []
     },
     {
@@ -157,7 +157,7 @@
       "caseUnit": "개",
       "measuredOn": null,
       "passed": null,
-      "note": "우리 판정 범위 안의 지적이 있는 글 13개. 범위 밖 지적(구매 경로 등)은 따로 보고",
+      "note": "우리 판정 범위 안의 지적이 있는 글 13개. 한 글에 지적이 여러 개면 하나라도 잡았을 때 셈. 범위 밖 지적(구매 경로 등)은 따로 보고",
       "details": []
     },
     {
@@ -167,7 +167,7 @@
       "unit": "원",
       "target": null,
       "comparison": "NONE",
-      "cases": 19,
+      "cases": 18,
       "caseUnit": "개",
       "measuredOn": null,
       "passed": null,
@@ -181,7 +181,7 @@
       "unit": "건",
       "target": null,
       "comparison": "NONE",
-      "cases": 20,
+      "cases": 19,
       "caseUnit": "개",
       "measuredOn": null,
       "passed": null,

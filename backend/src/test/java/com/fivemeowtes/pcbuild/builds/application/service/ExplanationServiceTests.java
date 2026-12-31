@@ -249,6 +249,7 @@ class ExplanationServiceTests {
 				null, null, null, null);
 		Map<String, Object> facts = ExplanationService.performanceOf(performance);
 		assertEquals("쾌적", facts.get("level"));
+		assertEquals("목표를 채움", facts.get("goal"));
 		assertEquals("프레임", facts.get("unit"));
 		assertEquals("그래픽카드", facts.get("bottleneck"));
 	}

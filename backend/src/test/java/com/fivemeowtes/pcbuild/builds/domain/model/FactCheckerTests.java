@@ -68,6 +68,56 @@ class FactCheckerTests {
 		assertEquals(List.of(), types("램은 71.2만 원이에요."));
 	}
 
+	/** 12/31 예행연습에서 218만 원을 이렇게 써서 놓쳤다 */
+	@Test
+	void 글자로_쓴_숫자는_틀린_것이다() {
+		assertEquals(List.of(new Mismatch(Type.NUMBER, "이백일만")), FactChecker.check("총 예산은 이백일만 팔천 원대로 나왔어요.", FACTS).subList(0, 1));
+		assertEquals(List.of(new Mismatch(Type.NUMBER, "삼십이 기가")), FactChecker.check("램은 삼십이 기가바이트를 담았어요.", FACTS));
+		assertEquals(List.of(), types("추천 원하는 분께 맞고, 부품 사이 만듦새도 이만하면 충분해요. 천천히 골라도 돼요."));
+	}
+
+	/** 12/31 예행연습에서 "가능"인 견적을 "목표를 넘어요"라고 썼다 */
+	@Test
+	void 목표에_모자란데_채웠다고_하면_치명_오류다() {
+		ExplanationFacts lacking = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), Map.of("level", "가능"));
+		assertEquals(List.of(new Mismatch(Type.LEVEL, "목표를 넘")), FactChecker.check("예상 성능은 가능 수준으로 목표를 넘어요.", lacking));
+		assertEquals(List.of(new Mismatch(Type.LEVEL, "목표를 달성")), FactChecker.check("예상 성능 목표를 달성할 수 있어요.", lacking));
+		assertEquals(List.of(), FactChecker.check("목표에 모자라요. 목표를 넘지 못해요. 목표를 달성하기 어려워요.", lacking));
+		assertEquals(List.of(), FactChecker.check("목표를 넘을 수 없어요. 목표를 달성할 수 없어요.", lacking));
+		assertEquals(List.of(), FactChecker.check("지금은 목표에 모자라요. 옵션을 낮추면 목표를 달성할 수 있어요.", lacking));
+		assertEquals(List.of(new Mismatch(Type.LEVEL, "목표를 넘")), FactChecker.check("옵션을 낮출 필요는 없어요. 목표를 넘었지만 VRAM이 모자라요.", lacking));
+		ExplanationFacts met = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), Map.of("level", "쾌적"));
+		assertEquals(List.of(), FactChecker.check("목표를 충분히 넘어요.", met));
+	}
+
+	/** 12/31 예행연습에서 맞는 설명이 "불가" 때문에 숨겨졌다 */
+	@Test
+	void 성능이_모자란다는_말은_간섭_판정과_견주지_않는다() {
+		assertEquals(List.of(), types("10비트 영상 재생이 불가능하고 필요한 조건에 맞지 않아요. 부품 간섭 판정은 통과예요."));
+		assertEquals(List.of(Type.VERDICT), types("영상 재생은 되지만 간섭 판정은 불가예요."));
+		assertEquals(List.of(Type.VERDICT), types("그래픽카드가 케이스에 맞지 않아요."));
+	}
+
+	@Test
+	void 목표를_위해_골랐다는_말은_채웠다는_말이_아니다() {
+		ExplanationFacts lacking = new ExplanationFacts(GAME, 3000000, 2862730, ITEMS, "PASS", List.of(), Map.of("level", "가능"));
+		assertEquals(List.of(), FactChecker.check("목표를 충족하기에는 부족해요. 목표를 달성하기 위해 골랐어요.", lacking));
+	}
+
+	@Test
+	void 총액을_예산이라고_하면_틀린_가격이다() {
+		assertEquals(List.of(Type.MONEY), types("286만 원의 예산에 맞추었어요."));
+		assertEquals(List.of(Type.MONEY), types("예산은 286만 원으로 잡았어요."));
+		assertEquals(List.of(), types("예산 300만 원 안에서 286만 원으로 맞췄어요. 총 286만 원으로 예산 안이에요."));
+	}
+
+	@Test
+	void 깨진_말과_새어_나온_지시문은_다시_쓴다() {
+		assertEquals(List.of(new Mismatch(Type.TEXT, "견 이에요")), FactChecker.check("RTX 5070으로 구성된 견 이에요.", FACTS));
+		assertEquals(List.of(Type.TEXT), types("만 원 아래를 버림해서 286만 원이에요."));
+		assertEquals(List.of(), types("RTX 5070으로 구성된 견적이에요."));
+	}
+
 	@Test
 	void 견적에_없는_숫자는_틀린_것이다() {
 		assertEquals(List.of(new Mismatch(Type.NUMBER, "144")), FactChecker.check("144프레임까지 나와요.", FACTS));

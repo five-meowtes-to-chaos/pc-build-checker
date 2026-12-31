@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +27,15 @@ class GeminiExplanationWriterTests {
 		for (String code : List.of("PASS", "WARN", "FAIL")) {
 			assertFalse(prompt.contains(code), code);
 		}
+	}
+
+	@Test
+	void 조건은_화면에서_고르는_말로_보낸다() {
+		Map<String, Object> conditions = Map.of("purpose", "LOCAL_AI", "localAi", Map.of("runsLocally", true, "task", "ADVANCED"));
+		String prompt = writer.prompt(new ExplanationFacts(conditions, null, 0, List.of(), "PASS", List.of(), null), List.of());
+		assertTrue(prompt.contains("\"purpose\":\"로컬 AI\""));
+		assertTrue(prompt.contains("\"task\":\"고급 대화·코딩\""));
+		assertTrue(prompt.contains("\"runsLocally\":true"));
 	}
 
 	@Test

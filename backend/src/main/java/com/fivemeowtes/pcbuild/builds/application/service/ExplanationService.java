@@ -146,6 +146,10 @@ class ExplanationService implements ExplanationUseCase {
 		}
 		Map<String, Object> values = new LinkedHashMap<>();
 		values.put("level", performance.level() == null ? null : LEVELS.get(performance.level()));
+		// "가능"만 넘기면 목표를 채웠다는 뜻으로 읽어서, 모자랄 때는 따로 적는다. 그대로 옮겨 써도 자연스럽게 문장으로 넘긴다
+		if (performance.level() != null && !"GOOD".equals(performance.level())) {
+			values.put("goal", "목표에 모자라요");
+		}
 		values.put("target", performance.target());
 		values.put("value", performance.value());
 		values.put("unit", "fps".equals(performance.unit()) ? "프레임" : performance.unit());

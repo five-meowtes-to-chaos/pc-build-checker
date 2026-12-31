@@ -37,10 +37,15 @@ export function Meter({ total, budget }) {
 export function BudgetLeft({ build: { budget, total, siblingCode, performance, conditions, upgrade, items, purchase } }) {
   const left = budget - total
   const isEnough = performance?.level === 'GOOD' || conditions?.game?.gameGroup === 'LIGHT'
+  // 목표에 조금 모자란데 돈이 남으면, 급 표가 여기까지만 골라서 남은 것이라고 알려 준다. CPU 프레임이 같거나 낮으면 그래픽카드를 바꿔도 안 올라서 뺀다
+  const canGoFaster = performance?.level === 'OK' && performance.gpuFps != null && performance.gpuFps < performance.cpuFps
   // 가진 부품이나 빈 자리 때문에 남은 돈은 목표에 충분해서 남은 것이 아니다
   const isCheaperByEdit = items.some(({ owned }) => owned) || purchase.missing.length > 0
-  if (left < 500000 || siblingCode || upgrade || !isEnough || isCheaperByEdit) return null
-  return <p>고른 목표에 충분해서 더 비싼 부품은 권하지 않았어요. 예산이 약 {Math.round(left / 10000).toLocaleString('ko-KR')}만 원 남아요</p>
+  if (left < 500000 || siblingCode || upgrade || !(isEnough || canGoFaster) || isCheaperByEdit) return null
+  const amount = `${Math.round(left / 10000).toLocaleString('ko-KR')}만 원`
+  return canGoFaster
+    ? <p>고른 목표에 맞춘 등급으로 골라서 예산이 약 {amount} 남아요. 그래픽카드를 더 좋은 것으로 바꾸면 프레임을 더 올릴 수 있어요</p>
+    : <p>고른 목표에 충분해서 더 비싼 부품은 권하지 않았어요. 예산이 약 {amount} 남아요</p>
 }
 
 export function Tiles({ items }) {

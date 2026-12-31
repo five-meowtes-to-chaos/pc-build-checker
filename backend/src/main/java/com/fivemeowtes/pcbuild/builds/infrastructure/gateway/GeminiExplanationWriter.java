@@ -1,6 +1,7 @@
 package com.fivemeowtes.pcbuild.builds.infrastructure.gateway;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -39,8 +40,10 @@ class GeminiExplanationWriter implements ExplanationWriterPort {
 			- 읽는 사람이 누구인지 짐작해서 말하지 마. 인사 없이 견적 이야기부터 시작해.
 			- 견적에 CPU와 그래픽카드가 있으면 두 부품의 모델 이름을 꼭 넣어. 이름이 길면 제조사 이름은 빼도 돼. 이름(name)이 null인 부품은 이름을 짐작하지 말고 빼.
 			- 총액과 판정만 읽어 주지 말고 이렇게 고른 이유를 말해. performance에 값이 있으면 목표(target)를 넘는지, CPU와 그래픽카드 중 어느 쪽이 성능을 정하는지(bottleneck)로 설명해. 값이 없는 것은 말하지 마.
-			- 부품 이름, 가격, 숫자는 JSON에 있는 것만 써. 없는 부품이나 숫자를 지어내지 말고, 차이나 비율을 직접 계산해서 쓰지 마.
-			- 가격은 JSON의 값을 그대로 쓰거나 "286만 원"처럼 만 원 아래를 버려서 써.
+			- performance의 level이 "가능"이나 "버거움"이면 목표에 모자란다는 말을 꼭 넣어. requirements가 있으면 ok가 false인 것이 모자란 점이야. "버거움"이면 "조금"이나 "다소"를 붙여 약하게 말하지 마.
+			- performance에 notice가 있으면 그 뜻을 빠뜨리지 말고 전해.
+			- 부품 이름, 가격, 숫자는 JSON에 있는 것만 써. 없는 부품이나 숫자를 지어내지 말고, 차이나 비율을 직접 계산해서 쓰지 마. 숫자는 한글로 풀지 말고 아라비아 숫자로 써.
+			- 가격은 JSON의 값을 그대로 쓰거나 "286만 원"처럼 만 원 아래를 버려서 써. 버렸다는 말은 쓰지 마.
 			- 간섭 판정(verdict)은 통과, 주의, 불가 중 하나야. 적힌 말 그대로 쓰고, 판정과 다른 말을 하지 마.
 			- performance가 null이면 프레임이나 성능 숫자를 말하지 마. 있으면 "예상 성능"이라고 불러.
 			- 가진 부품(owned)은 새로 사지 않는 부품이야. 가격을 말하지 마.
@@ -50,6 +53,13 @@ class GeminiExplanationWriter implements ExplanationWriterPort {
 
 	/** 코드를 그대로 넘기면 "PASS 통과"처럼 글에 섞여 나와서 화면에서 쓰는 말로 바꿔 넘긴다 */
 	private static final Map<String, String> VERDICTS = Map.of("PASS", "통과", "WARN", "주의", "FAIL", "불가");
+
+	/** 조건의 코드도 화면에서 고르는 말로 바꾼다. LOCAL_AI를 넘기면 "지역 인공지능"이라고 옮긴다 */
+	private static final Map<String, String> CONDITIONS = Map.ofEntries(Map.entry("GAME", "게임"), Map.entry("VIDEO", "영상 편집"),
+			Map.entry("LOCAL_AI", "로컬 AI"), Map.entry("FPS", "FPS 대전"), Map.entry("BATTLE_ROYALE", "배틀로얄"),
+			Map.entry("AAA", "최신 대작"), Map.entry("STRATEGY", "전략·시뮬레이션"), Map.entry("LIGHT", "가벼운 온라인 게임"),
+			Map.entry("UHD", "4K"), Map.entry("CUT", "컷 편집"), Map.entry("COLOR", "색보정"), Map.entry("CHAT", "대화·요약"),
+			Map.entry("CODING", "코딩 보조"), Map.entry("ADVANCED", "고급 대화·코딩"), Map.entry("IMAGE", "이미지 생성"));
 
 	private final RestClient client;
 
@@ -110,8 +120,18 @@ class GeminiExplanationWriter implements ExplanationWriterPort {
 			.map(issue -> new ExplanationFacts.Issue(verdictOf(issue.verdict()), issue.message(), issue.actual(), issue.limit(),
 					issue.over(), issue.unit(), issue.priceDiffs()))
 			.toList();
-		return new ExplanationFacts(facts.conditions(), facts.budget(), facts.total(), facts.items(), verdictOf(facts.verdict()),
+		return new ExplanationFacts(conditionsOf(facts.conditions()), facts.budget(), facts.total(), facts.items(), verdictOf(facts.verdict()),
 				issues, facts.performance());
+	}
+
+	private static Map<String, Object> conditionsOf(Map<?, ?> conditions) {
+		if (conditions == null) {
+			return null;
+		}
+		Map<String, Object> korean = new LinkedHashMap<>();
+		conditions.forEach((name, value) -> korean.put(name.toString(), value instanceof Map<?, ?> inner ? conditionsOf(inner)
+				: value instanceof String text ? CONDITIONS.getOrDefault(text, text) : value));
+		return korean;
 	}
 
 	private static String verdictOf(String code) {

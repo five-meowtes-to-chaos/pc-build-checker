@@ -68,6 +68,21 @@ class FactCheckerTests {
 		assertEquals(List.of(), types("램은 71.2만 원이에요."));
 	}
 
+	/** 12/31 예행연습에서 218만 원을 이렇게 써서 놓쳤다 */
+	@Test
+	void 글자로_쓴_숫자는_틀린_것이다() {
+		assertEquals(List.of(new Mismatch(Type.NUMBER, "이백일만")), FactChecker.check("총 예산은 이백일만 팔천 원대로 나왔어요.", FACTS).subList(0, 1));
+		assertEquals(List.of(new Mismatch(Type.NUMBER, "삼십이 기가")), FactChecker.check("램은 삼십이 기가바이트를 담았어요.", FACTS));
+		assertEquals(List.of(), types("추천 원하는 분께 맞고, 부품 사이 만듦새도 이만하면 충분해요. 천천히 골라도 돼요."));
+	}
+
+	@Test
+	void 깨진_말과_새어_나온_지시문은_다시_쓴다() {
+		assertEquals(List.of(new Mismatch(Type.TEXT, "견 이에요")), FactChecker.check("RTX 5070으로 구성된 견 이에요.", FACTS));
+		assertEquals(List.of(Type.TEXT), types("만 원 아래를 버림해서 286만 원이에요."));
+		assertEquals(List.of(), types("RTX 5070으로 구성된 견적이에요."));
+	}
+
 	@Test
 	void 견적에_없는_숫자는_틀린_것이다() {
 		assertEquals(List.of(new Mismatch(Type.NUMBER, "144")), FactChecker.check("144프레임까지 나와요.", FACTS));

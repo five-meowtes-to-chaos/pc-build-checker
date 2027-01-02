@@ -41,7 +41,8 @@ export function SaveDeck({ build, className = 'button' }) {
     setIsSaving(true)
     try {
       const { code } = await request(`/builds/${build.code}/share`, { method: 'POST' })
-      const deck = { id: isNew ? crypto.randomUUID() : old.id, name, tag: form.get('tag'), code, build }
+      // 카드에 보이는 부품과 총액도 공유 사본의 것을 쓴다. 다른 탭에서 견적을 바꿨으면 화면의 build는 옛것이다
+      const deck = { id: isNew ? crypto.randomUUID() : old.id, name, tag: form.get('tag'), code, build: await request(`/builds/${code}`) }
       const decks = loadDecks()
       saveDecks(isNew ? [deck, ...decks] : decks.map((each) => (each.id === deck.id ? deck : each)))
       sessionStorage.setItem('editing', JSON.stringify({ id: deck.id, code: build.code }))

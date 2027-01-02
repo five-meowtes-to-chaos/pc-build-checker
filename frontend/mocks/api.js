@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { json, text } from 'node:stream/consumers'
 import { setTimeout as wait } from 'node:timers/promises'
+import { PRESETS, TEAM_DECKS } from '../src/demos.js'
 
 // shortcut: npm run dev:mock에서만 가짜로 답한다. 덱과 시연 조합까지 서버로 옮겨 가고 시연 주소가 필요 없어지면 mocks/를 지운다.
 const read = (name) => JSON.parse(readFileSync(new URL(`./${name}.json`, import.meta.url)))
@@ -23,6 +24,21 @@ builds.set('v2Gx6RpC4w', {
     requirements: video.performance.requirements.map((each) => (each.name === 'VRAM' ? { ...each, actual: 8, ok: false } : each)),
     fix: { message: '메모리 12GB 이상인 RTX 50 그래픽카드로 바꾸면 예상 성능이 올라가요', priceDiff: 732000 },
   },
+})
+
+// 팀 덱과 시연 조합의 공유 사본. src/demos.js에 적은 순서대로 짝을 맞춘다. 부품을 덜 고른 조합(5)만 간섭 확인 전이다
+const sharedSamples = ['build-basic', 'build-light-game', 'build-video', 'build-basic', 'build-fail', 'build-incomplete']
+;[...TEAM_DECKS, ...PRESETS].forEach(({ code }, index) => {
+  const build = read(sharedSamples[index])
+  builds.set(code, {
+    ...build,
+    code,
+    readOnly: true,
+    siblingCode: null,
+    otherBrand: null,
+    shared: { date: '2026-12-24', total: build.total, checked: index !== 5 },
+    purchase: { ...build.purchase, open: false, reason: 'SHARED' },
+  })
 })
 
 const priceOf = (amount) => ({ amount, date: '2026-12-24', stale: false, trend: 'NORMAL', soldOut: false })
@@ -256,16 +272,6 @@ async function answer(method, url, req) {
     case 'POST builds': {
       const blank = { ...read('build-basic'), code: `pick${Date.now().toString(36)}`.slice(0, 12), revision: 0 }
       const build = putItems({ ...blank, variant: null, conditions: null, budget: null, performance: null, upgrade: null, items: [] }, 'CPU', [])
-      builds.set(build.code, build)
-      return build
-    }
-    // 진짜 서버에는 없는 시연용 주소다. 시연 조합의 처음 상태와, 덱에서 견적을 만드는 주소다
-    case 'GET demos/:code':
-      return samples.has(code) ? read(samples.get(code)) : undefined
-    case 'POST decks': {
-      const saved = await json(req)
-      const { missing } = saved.purchase
-      const build = { ...saved, code: `d${Math.random().toString(36).slice(2, 11)}`, revision: 1, readOnly: false, shared: null, siblingCode: null, otherBrand: null, explanation: null, purchase: { open: false, reason: missing.length > 0 ? 'INCOMPLETE' : 'NOT_CHECKED', missing, unchecked: [] } }
       builds.set(build.code, build)
       return build
     }

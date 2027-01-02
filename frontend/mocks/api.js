@@ -26,7 +26,7 @@ builds.set('v2Gx6RpC4w', {
   },
 })
 
-// 팀 덱과 시연 조합의 공유 사본. src/demos.js에 적은 순서대로 짝을 맞춘다
+// 팀 덱과 시연 조합의 공유 사본. src/demos.js에 적은 순서대로 짝을 맞춘다. 부품을 덜 고른 조합(5)만 간섭 확인 전이다
 const sharedSamples = ['build-basic', 'build-light-game', 'build-video', 'build-basic', 'build-fail', 'build-incomplete']
 ;[...TEAM_DECKS, ...PRESETS].forEach(({ code }, index) => {
   const build = read(sharedSamples[index])
@@ -36,7 +36,7 @@ const sharedSamples = ['build-basic', 'build-light-game', 'build-video', 'build-
     readOnly: true,
     siblingCode: null,
     otherBrand: null,
-    shared: { date: '2026-12-24', total: build.total, checked: build.purchase.missing.length === 0 },
+    shared: { date: '2026-12-24', total: build.total, checked: index !== 5 },
     purchase: { ...build.purchase, open: false, reason: 'SHARED' },
   })
 })
